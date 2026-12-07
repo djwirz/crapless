@@ -28,5 +28,7 @@ Check `settlements` against the rules in [spec §4](spec.md#4-rules-v1). Earlier
 ## Releasing
 Merging to `main` deploys once CI passes. A deploy restarts the server, so every table starts over.
 
+When Render reports a successful deploy to GitHub, the **Smoke check** workflow asks the live site for `/healthz` and the page, waiting through a cold start and retrying once. It shows that the site answers, not which commit is serving. It can also be run by hand from the Actions tab.
+
 ## Privacy
 Logs hold seat numbers and table refs. They never hold names, seat tokens or table codes. `/stats` holds totals only.

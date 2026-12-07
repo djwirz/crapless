@@ -1,0 +1,31 @@
+name: Smoke check
+
+# Render deploys outside Actions and reports each one to GitHub as a deployment status.
+on:
+  deployment_status:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  smoke:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.deployment_status.state == 'success' &&
+      github.event.deployment.environment == 'main - crapless')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE: https://crapless.onrender.com
+      # The free instance sleeps, and waking it can take about a minute.
+      CURL: curl --fail --silent --show-error --max-time 120 --retry 1 --retry-delay 10 --retry-all-errors
+    steps:
+      - name: Health check answers
+        run: |
+          body=$($CURL "$SITE/healthz")
+          echo "$body"
+          test "$body" = '{"status":"ok"}'
+      - name: Page is served
+        run: |
+          page=$($CURL "$SITE/")
+          grep -qi '<div id="root">' <<<"$page"

@@ -3,7 +3,7 @@
 A phone-first web game of crapless craps for a few friends at a shared table, with a rotating shooter and play money. A for-fun project, built properly. Use they/them for Dan.
 
 ## Status
-All five slices of spec §9 are built and live at https://crapless.onrender.com (Render free tier, `render.yaml`, ADR 0009): the rules engine (`src/crapless/engine/`), the server with shared tables (`src/crapless/server/`, `docs/protocol.md`) and the phone table (`web/src/table/`). `docs/case-study.md` says where v1 stands and `docs/runbook.md` how to run it. Open: spec §10.1 is tried on iPhone only, not on Android. The look and feel is Dan's call, on a real phone.
+All five slices of spec §9 are built and live at https://crapless.onrender.com (Render free tier, `render.yaml`, ADR 0014; tables are kept in Neon once `DATABASE_URL` is set on Render, which is Dan's step): the rules engine (`src/crapless/engine/`), the server with shared tables (`src/crapless/server/`, `docs/protocol.md`) and the phone table (`web/src/table/`). `docs/case-study.md` says where v1 stands and `docs/runbook.md` how to run it. Open: spec §10.1 is tried on iPhone only, not on Android. The look and feel is Dan's call, on a real phone.
 
 **Next:** nothing planned. When a rule or a default changes, update the How to play screen (`web/src/HowToPlay.tsx`, `web/src/rules.ts`). Field, hardways and buy bets are spec §4's "next after v1". Use `.github/pull_request_template.md` for pull requests.
 

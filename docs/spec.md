@@ -70,7 +70,7 @@ Sources: [Maryland standard rules for crapless craps, v1.1](https://www.mdgaming
 | The shooter disappears | After a short wait the dice pass to the left. |
 | A message is sent twice | The second copy changes nothing. |
 | A bet arrives after the roll | Rejected, with the reason shown. |
-| The server restarts | Tables are held in memory only, so they start over, and the page says so (ADR 0009). Old links still bring people together. |
+| The server restarts | With a store configured, tables are rebuilt from their log when a link is next opened, and seats come back to the players who return (ADR 0012, ADR 0014). Without one, tables start over. A room that cannot be rebuilt, or whose database cannot be reached, starts over or waits. The page says only that tables can start over. Old links still bring people together. |
 
 ## 6. Architecture
 ```
@@ -82,13 +82,13 @@ Sources: [Maryland standard rules for crapless craps, v1.1](https://www.mdgaming
    dice from the `secrets` module
 ```
 - **Rules engine:** takes a table state and an action or a roll, returns the new state and the settlements. No I/O and no randomness inside it, so every case can be tested (ADR 0007).
-- **Server:** one process holding tables in memory, one action at a time per table (ADR 0002).
+- **Server:** one process holding tables in memory and, if configured, their logs in a store, one action at a time per table (ADR 0002, ADR 0012).
 - **Protocol:** versioned and written down in `docs/protocol.md`, so a native app can later be a second client.
 - **Front end:** React and TypeScript built with Vite, with an SVG table from slice 3. It draws the state and sends intents. The server says what may be bet on each spot, so the page holds no rules, and the server checks everything again.
 - **Table:** one portrait screen with nothing to scroll. Pick a chip and tap a spot; a − switch takes chips off. On a come-out the Come bar switches Place bets on or off. Tap Roll or flick up on the dice. The bankroll and chips change only when the dice land, wins and losses are written out as well as colored, and reduced motion skips the animation.
 - **How to play:** a button beside the dice, and on the name screen, opens a short account of the rules and the table. A test checks its pays and limits against the engine.
 - **Others:** a button at the top names the shooter and opens the list of players, with invite, pass, leave, refill and the pedantic mode switch. News of a switch shows over whatever is open for a few seconds. Others' bets show as small dots with their initial, without amounts.
-- **Host:** Render's free tier, deployed from `main` after CI passes (ADR 0009).
+- **Host:** Render's free tier, deployed from `main` after CI passes, with tables kept in Neon Postgres when `DATABASE_URL` is set (ADR 0014); otherwise in memory (ADR 0009).
 
 ## 7. Observability
 Structured logs with table, seat and roll ids. Counts since the last restart of tables, players, seats taken, rolls, rejected requests, disconnects and errors: on a public `/stats` page, and in a summary line every five minutes while anyone is connected. A switch of pedantic mode is logged with the seat. No names in logs above debug level. The players panel shows the table's log id and last roll number, so a disputed roll can be found ([runbook](runbook.md)).

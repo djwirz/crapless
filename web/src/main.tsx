@@ -2,6 +2,9 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { Connection, seatKey, type Socket, TABLE_KEY } from "./connection";
+// The shared theme first, so that the felt CSS can still override it. It only adds --pb-* variables;
+// the felt CSS keeps its own --felt and the rest until the parts that need the tokens are adopted.
+import "@djwirzz/tokens/crapless.css";
 import "./styles.css";
 
 const NAME_KEY = "crapless.name";

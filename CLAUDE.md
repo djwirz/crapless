@@ -25,6 +25,7 @@ All five slices of spec §9 are built and live at https://crapless.onrender.com 
 - This repo is public. No personal details about the people it's built for.
 - Python for the server (ADR 0004). No installable-PWA extras (ADR 0005).
 - **The durable-rooms and Rust-core work is not governed by "fun first" or "don't add a tool to show a skill" (ADR 0011).** Dan chose it deliberately as over-engineered portfolio work on 2026-12-20. Every other rule, the invariants and the play-money limits still apply.
+- **Crapless adopts parts-bin on purpose (2026-12-20).** Dan chose shared parts, tokens first, then `pb-confirm-button`, `pb-switch` and `pb-sheet` in `Panel.tsx`, as deliberate over-engineered portfolio work, so "don't add a tool to show a skill" does not govern it. The felt, bet spots and dice stay SVG and local. Other rules still apply.
 - Free tiers first. Nothing paid without Dan's go-ahead.
 - Secrets never in the repo, logs or PR text.
 - Never employer code, data or names beyond what's public.

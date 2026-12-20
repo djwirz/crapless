@@ -298,7 +298,16 @@ test("the players sheet closes by Escape, and Leave asks twice", async ({ browse
   await players.focus();
   await page.keyboard.press("Enter");
   await expect(dialog).toBeVisible();
+  await page.evaluate(() => {
+    const seen: string[] = ((window as unknown as { __seen: string[] }).__seen = []);
+    document.addEventListener("pb-close", (e) => seen.push(`pb-close ${(e as CustomEvent).detail.reason} ${e.defaultPrevented}`), true);
+    document.addEventListener("keydown", (e) => seen.push(`keydown ${e.key} on ${(e.target as Element).localName}`), true);
+    document.querySelector("pb-sheet")?.shadowRoot?.querySelector("dialog")?.addEventListener("cancel", (e) => seen.push(`cancel ${e.cancelable}`));
+    document.querySelector("pb-sheet")?.shadowRoot?.querySelector("dialog")?.addEventListener("close", () => seen.push("close"));
+  });
   await page.keyboard.press("Escape");
+  await page.waitForTimeout(1500);
+  console.log("DEBUG", JSON.stringify(await page.evaluate(() => ({ seen: (window as unknown as { __seen: string[] }).__seen, active: document.activeElement?.localName, sheet: document.querySelectorAll("pb-sheet").length, open: document.querySelector("pb-sheet")?.shadowRoot?.querySelector("dialog")?.open, ua: navigator.userActivation.hasBeenActive }))));
   await expect(sheet).toHaveCount(0);
   await expect(players).toBeFocused();
 

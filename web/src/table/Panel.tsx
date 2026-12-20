@@ -23,22 +23,8 @@ export function Panel({ table, busy, announcement, send, close }: Props) {
   const leave = useRef<HTMLElement>(null);
   const pedanticSwitch = useRef<HTMLElement>(null);
 
-  // Escape on an armed Leave disarms it, and the shared button means that to be all it does. But
-  // it only stops the key from travelling on, and the browser's own Escape for a dialog still
-  // arrives, so the sheet asks to close as well. Refuse that one close (a fix for the part itself
-  // belongs in parts-bin; see the pull request).
-  const disarmedByEscape = useRef(Number.NEGATIVE_INFINITY);
-  useEvent<CustomEvent<{ reason: string }>>(leave, "pb-disarm", (e) => {
-    if (e.detail.reason === "escape") disarmedByEscape.current = performance.now();
-  });
   // The sheet never closes itself: it asks, and the page closes it.
-  useEvent<CustomEvent<{ reason: string }>>(sheet, "pb-close", (e) => {
-    if (e.detail.reason === "escape" && performance.now() - disarmedByEscape.current < 250) {
-      e.preventDefault();
-      return;
-    }
-    close();
-  });
+  useEvent(sheet, "pb-close", () => close());
   useEvent(leave, "pb-confirm", () => send({ type: "leave" }));
 
   // The server decides, so the switch only shows what it said. A press is asked about and the

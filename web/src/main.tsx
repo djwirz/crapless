@@ -2,9 +2,13 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import { Connection, seatKey, type Socket, TABLE_KEY } from "./connection";
-// The shared theme first, so that the felt CSS can still override it. It only adds --pb-* variables;
-// the felt CSS keeps its own --felt and the rest until the parts that need the tokens are adopted.
+// The shared theme first, then Crapless's own names for its colours (--felt and the rest), which
+// the felt CSS uses. Importing a component registers its element.
 import "@djwirzz/tokens/crapless.css";
+import "@djwirzz/tokens/crapless.compat.css";
+import "@djwirzz/components/confirm-button";
+import "@djwirzz/components/sheet";
+import "@djwirzz/components/switch";
 import "./styles.css";
 
 const NAME_KEY = "crapless.name";

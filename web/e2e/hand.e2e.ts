@@ -77,7 +77,9 @@ test("two players, a shooter turn each", async ({ browser }) => {
   // Ana invites; Bo opens the link the panel shows.
   await pause(900);
   await a.getByRole("button", { name: "Players" }).tap();
-  const panel = a.getByRole("dialog", { name: "Players" });
+  // The sheet is a shared part: its dialog is inside it, and what the panel holds sits in the page.
+  const panel = a.locator("pb-sheet");
+  await expect(a.getByRole("dialog", { name: "Players" })).toBeVisible();
   await pause(900);
   await panel.getByRole("button", { name: "Invite" }).tap();
   const link = await panel.getByRole("textbox").inputValue();
@@ -88,7 +90,7 @@ test("two players, a shooter turn each", async ({ browser }) => {
   const b = bo.page;
   await expect(panel).toContainText("Bo");
   await pause(1_800);
-  await panel.getByRole("button", { name: "Back to the table" }).tap();
+  await a.getByRole("button", { name: "Back to the table" }).tap();
 
   const chip = (page: Page, value: number) =>
     page.getByRole("group", { name: "Chip" }).getByRole("button", { name: `${value}`, exact: true });
@@ -209,7 +211,7 @@ test("a player with too few chips is offered a free refill", async ({ browser })
   await expect(refill).toHaveCount(0);
 
   await page.getByRole("button", { name: "Players" }).tap();
-  await expect(page.getByRole("dialog")).toContainText(/Table ref [\w-]{8}/);
+  await expect(page.locator("pb-sheet")).toContainText(/Table ref [\w-]{8}/);
   await context.close();
 });
 
@@ -222,17 +224,17 @@ test("pedantic mode is told to the table and lowers the smallest bet", async ({ 
   const [a, b] = [ana.page, bo.page];
   const pause = (ms: number) => (recording ? a.waitForTimeout(ms) : Promise.resolve());
   const players = (page: Page) => page.getByRole("button", { name: "Players" });
-  const panel = (page: Page) => page.getByRole("dialog", { name: "Players" });
-  const toggle = panel(b).getByRole("button", { name: /^Pedantic mode/ });
-  const back = panel(b).getByRole("button", { name: "Back to the table" });
+  const panel = (page: Page) => page.locator("pb-sheet");
+  const toggle = panel(b).getByRole("switch", { name: /^Pedantic mode/ });
+  const back = b.getByRole("button", { name: "Back to the table" });
 
   await pause(1_500);
   await players(b).tap();
-  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await expect(toggle).not.toBeChecked();
   await look.see("the switch, off", panel(b));
   await pause(1_800);
   await toggle.tap();
-  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(toggle).toBeChecked();
   for (const page of [a, b]) {
     await expect(page.getByText("Pedantic mode enabled for Bo")).toBeVisible();
   }
@@ -285,6 +287,43 @@ test("pedantic mode is told to the table and lowers the smallest bet", async ({ 
   }
 });
 
+test("the players sheet closes by Escape, and Leave asks twice", async ({ browser }) => {
+  test.setTimeout(60_000);
+  const { page, context } = await sit(browser, "Ana");
+  const players = page.getByRole("button", { name: "Players" });
+  const sheet = page.locator("pb-sheet");
+  const dialog = page.getByRole("dialog", { name: "Players" });
+
+  // Escape closes the sheet, and focus goes back to what opened it.
+  await players.focus();
+  await page.keyboard.press("Enter");
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
+  await expect(players).toBeFocused();
+
+  // The first press arms Leave, and says so. Escape disarms it without closing the sheet.
+  await players.tap();
+  await sheet.getByRole("button", { name: "Leave", exact: true }).tap();
+  const armed = sheet.getByRole("button", { name: /Tap again to leave/ });
+  await expect(armed).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(sheet.getByRole("button", { name: "Leave", exact: true })).toBeVisible();
+  await expect(dialog).toBeVisible();
+
+  // Left alone, it disarms by itself.
+  await sheet.getByRole("button", { name: "Leave", exact: true }).tap();
+  await expect(armed).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Leave", exact: true })).toBeVisible({ timeout: 8_000 });
+
+  // The second press leaves.
+  await sheet.getByRole("button", { name: "Leave", exact: true }).tap();
+  await expect(armed).toBeVisible();
+  await armed.tap();
+  await expect(page.getByRole("button", { name: "Sit down again" })).toBeVisible();
+  await context.close();
+});
+
 test("a full table's players panel can be scrolled to its first player", async ({ browser }) => {
   const first = await sit(browser, "Ana");
   const others = [];
@@ -294,7 +333,7 @@ test("a full table's players panel can be scrolled to its first player", async (
   const page = first.page;
   await page.setViewportSize({ width: 360, height: 560 });
   await page.getByRole("button", { name: "Players" }).tap();
-  const players = page.getByRole("dialog", { name: "Players" }).getByRole("listitem");
+  const players = page.locator("pb-sheet").getByRole("listitem");
   await expect(players).toHaveCount(8);
   const back = page.getByRole("button", { name: "Back to the table" });
   await expect(back).toBeInViewport({ ratio: 1 });
@@ -368,10 +407,10 @@ for (const viewport of [
     expect(scrolls).toBe(false);
 
     await page.getByRole("button", { name: "Players" }).tap();
-    const panel = page.getByRole("dialog", { name: "Players" });
+    const panel = page.locator("pb-sheet");
     await panel.getByRole("button", { name: "Invite" }).tap();
     await expect(panel.getByRole("textbox")).toHaveValue(/#t=[\w-]{12,}$/);
-    const switcher = panel.getByRole("button", { name: /^Pedantic mode/ });
+    const switcher = panel.getByRole("switch", { name: /^Pedantic mode/ });
     await switcher.scrollIntoViewIfNeeded();
     expect((await switcher.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await context.close();

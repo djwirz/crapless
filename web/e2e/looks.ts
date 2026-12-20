@@ -13,11 +13,39 @@ export function looks(gif: "table" | "pedantic", recording: boolean) {
   const css = readFileSync(resolve(web, "src/styles.css"), "utf8")
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/\s+/g, " ");
-  const screens = [`styles.css ${createHash("sha256").update(css).digest("hex")}`];
+  // The shared parts draw themselves inside shadow roots, which the markup below includes, but
+  // their styles are not markup: a new release of them is a change in what is seen.
+  const lock = JSON.parse(readFileSync(resolve(web, "package-lock.json"), "utf8")) as {
+    packages: Record<string, { version: string }>;
+  };
+  const parts = lock.packages["node_modules/@djwirzz/components"]?.version ?? "none";
+  const screens = [
+    `styles.css ${createHash("sha256").update(css).digest("hex")}`,
+    `@djwirzz/components ${parts}`,
+  ];
 
   return {
     async see(title: string, what: Locator): Promise<void> {
-      const markup = await what.evaluate((element) => element.outerHTML);
+      const markup = await what.evaluate((root) => {
+        // outerHTML leaves out what a shared part draws inside its shadow root.
+        const VOID = new Set(["br", "hr", "img", "input", "link", "meta"]);
+        const walk = (node: Node): string => {
+          if (node.nodeType === Node.TEXT_NODE) {
+            return (node.textContent ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
+          }
+          if (!(node instanceof Element)) return "";
+          const tag = node.localName;
+          const attrs = [...node.attributes]
+            .map((a) => ` ${a.name}="${a.value.replace(/"/g, "&quot;")}"`)
+            .join("");
+          if (VOID.has(tag)) return `<${tag}${attrs}>`;
+          const shadow = node.shadowRoot
+            ? `<#shadow>${[...node.shadowRoot.childNodes].map(walk).join("")}</#shadow>`
+            : "";
+          return `<${tag}${attrs}>${shadow}${[...node.childNodes].map(walk).join("")}</${tag}>`;
+        };
+        return walk(root);
+      });
       const steady = markup
         // Different on every run, or on every machine.
         .replace(/Table ref [\w-]+/g, "Table ref …")

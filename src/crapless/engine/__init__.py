@@ -27,7 +27,15 @@ from crapless.engine.canonical import (
     state_from_json,
     state_to_json,
 )
-from crapless.engine.events import Diverged, Event, Replayed, derive_events, replay, table_opened
+from crapless.engine.events import (
+    RULES_VERSION,
+    Diverged,
+    Event,
+    Replayed,
+    derive_events,
+    replay,
+    table_opened,
+)
 from crapless.engine.model import (
     COME,
     PASS,
@@ -55,6 +63,7 @@ __all__ = [
     "PASS",
     "PASS_ODDS",
     "POINT_NUMBERS",
+    "RULES_VERSION",
     "TRUE_ODDS",
     "Action",
     "Bet",

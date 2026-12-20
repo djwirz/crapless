@@ -1,7 +1,7 @@
 # Runbook
 
 ## A disputed roll
-1. Ask for the **Table ref** and **last roll #**, shown at the bottom of the players panel. Neither lets anyone join the table.
+1. Ask for the **Table ref** and **last roll #**, shown at the bottom of the players panel. Neither lets anyone join the table. The ref is the room's id, 22 random characters; it is also the key in a store if one is on.
 2. In the Render dashboard, open the `crapless` service and its **Logs** page. Widen the time range (it starts at the last hour) and search for the ref.
 3. Find the line with `"event":"roll"` and that `"roll"` number.
 
@@ -30,5 +30,12 @@ Merging to `main` deploys once CI passes. A deploy restarts the server, so every
 
 When Render reports a successful deploy to GitHub, the **Smoke check** workflow asks the live site for `/healthz` and the page, waiting through a cold start and retrying once. It shows that the site answers, not which commit is serving. It can also be run by hand from the Actions tab.
 
+## Rooms kept in a file (ADR 0012)
+Off on the live site. To try it, set `CRAPLESS_DB` to a file path before starting the server, and tables then survive a restart of that process. Render's free tier wipes local files, so setting it there would keep nothing.
+- **Log lines.** `table_restored` (a table was rebuilt from its log), `room_frozen` with a `why` (rules version, a gap, events that differ from what the rules derive, a seat without a record), `store_error` (a write or read failed; players see `not_saved` or "busy"). `/stats` totals and the five-minute `summary` carry `restored`, `frozen` and `store_errors`.
+- **Reading a room.** `sqlite3 FILE "SELECT seq, type, data FROM events WHERE room = 'REF' ORDER BY seq"`. `cause` says who asked and whether the server did it (`origin`). Neither the invite code nor a seat token is in the file, only their hashes, but the `seats` table holds display names.
+- **A frozen room** keeps its log and is never written to again; its link opens a new room.
+- **Clearing a room.** Delete the file, or its rows, while the server is stopped. There is no automatic deletion of old rooms yet.
+
 ## Privacy
-Logs hold seat numbers and table refs. They never hold names, seat tokens or table codes. `/stats` holds totals only.
+Logs hold seat numbers and table refs. They never hold names, seat tokens or table codes. `/stats` holds totals only. A store file, when one is used, holds seat numbers, dice, hashed codes and tokens, and display names in its `seats` table.

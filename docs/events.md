@@ -1,8 +1,8 @@
 # Events
 
-What an accepted action did, as the engine derives it (`src/crapless/engine/events.py`). The decisions are in [ADR 0011](adr/0011-events-for-crapless.md); this is the contract a second implementation (the Rust core) must match. Nothing here is stored yet.
+What an accepted action did, as the engine derives it (`src/crapless/engine/events.py`). The decisions are in [ADR 0011](adr/0011-events-for-crapless.md); this is the contract a second implementation (the Rust core) must match. The server stores them when `CRAPLESS_DB` is set (ADR 0012); the live site does not yet.
 
-An event here is the **core layer**: `type`, `v` and `data`. The room runtime will wrap it with `envelope`, `id`, `room`, `seq`, `recorded_at` and `cause` (the action), which are not derived by the engine and not in this file.
+An event here is the **core layer**: `type`, `v` and `data`. The room runtime wraps it with `envelope`, `id`, `room`, `seq`, `recorded_at` and `cause` (the action), which are not derived by the engine and not in this file.
 
 ## Rules
 - `type` is `crapless.<name>`. `v` is 1 for every type; a change to a type's fields is a new `v`.
@@ -38,3 +38,6 @@ A seven-out or a point made is read from `point_changed` and `shooter_changed` w
 
 ## Replay
 `replay(settings, actions)` applies the logged actions in order from `new_table(settings)` and returns the state and the events, starting with `table_opened`. An action the rules now refuse raises `Diverged`. The stateful test in `tests/test_properties.py` checks, at the end of each random run, that replaying the accepted actions gives the same state and the same events.
+
+## Stored form (ADR 0012)
+`src/crapless/server/store.py` keeps each event with `seq`, `id`, `recorded_at`, `cause` and the event's `type`, `v` and `data`. `cause` is `{id, origin, seat, type, body, request_id}`: `id` is shared by the events of one action, `origin` is `seat` or `server`, `body` is the action in the form above (null for `open_table`, the cause of `table_opened`). The invite code and seat tokens appear nowhere; the store holds their hashes in the room and seat records.

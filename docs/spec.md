@@ -7,7 +7,7 @@ Crapless craps is a craps variant with few games to play it in. This one is a ta
 
 ## 2. Non-goals (v1)
 - Real money, purchases, prizes or anything of value (ADR 0003).
-- Accounts, saved history, a public lobby, chat or voice.
+- Accounts, saved history (ADR 0011 plans a durable log for later), a public lobby, chat or voice.
 - Native iOS or Android apps, and installable-PWA extras (ADR 0005).
 - Proposition, hop, fire and bonus bets.
 - AI features.

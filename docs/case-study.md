@@ -14,7 +14,7 @@ Crapless craps has few places to play it, and fewer to play it with particular p
 - **A pure rules engine** ([ADR 0007](adr/0007-rules-engine-interface.md)): table state and an action go in, new state and settlements come out. No randomness or I/O inside, so every case can be driven by a test.
 - **Whole chips, never rounded** ([ADR 0006](adr/0006-whole-number-chips.md)).
 - **Whole snapshots over one WebSocket** ([ADR 0008](adr/0008-protocol.md)). Reconnecting is the same as connecting. The server says what may be bet, so the page holds no rules.
-- **Free hosting, nothing saved** ([ADR 0009](adr/0009-render-free-memory-only.md)). A restart resets the tables.
+- **Free hosting, nothing saved** ([ADR 0009](adr/0009-render-free-memory-only.md)). A restart resets the tables. Behind that, built but switched off on the live site, is a log of every accepted action with replay after a restart ([ADR 0011](adr/0011-events-for-crapless.md), [ADR 0012](adr/0012-event-store.md)): the game does not need it, and Dan chose it as portfolio work.
 - **Play money only** ([ADR 0003](adr/0003-play-money-only.md)).
 
 ## The evidence
@@ -22,6 +22,7 @@ Crapless craps has few places to play it, and fewer to play it with particular p
 - **Invariants.** Random sequences of actions check that chips add up, no bet is settled twice and there is exactly one shooter.
 - **A shared table.** Server tests run several players over real WebSockets, with drops, duplicates and a controlled clock for the absence rules. A browser test seats two phones and gives each a turn.
 - **Phone fit.** A browser check on three small screen sizes requires thumb-sized targets and no scrolling.
+- **Across a restart.** A test restarts the server at random points in random play, on a real SQLite file, and checks after every step that chips add up, each roll settles each bet once, there is one shooter, and the log replays to the same table and the same events. Broken logs freeze the room rather than guess. Not tried: a real restart on Render, or any hosted database.
 - **Operations.** Deploys from `main` only after CI passes; [a runbook](runbook.md) explains a disputed roll.
 
 ## Where v1 stands
@@ -63,6 +64,11 @@ Gathered from the pull requests, grouped by how each was caught.
 - A new Pass bet during a point would have been refused as "locked", about a bet that did not exist.
 - A bet message that changed nothing restarted the shooter's pause.
 - The demo server looked for the built page in the wrong folder.
+
+**Found while building durable rooms (ADR 0012).**
+- Rebuilding a table assumed every seat id looked like `p3`; the golden scenarios, which use names, crashed the restore. A restore that cannot read a log must freeze it, not fail.
+- The test that changes a stored action first changed the second event of an action, which the replay never reads. It passed for the wrong reason until it was aimed at the first.
+- A test left a database connection open, and Python warned about it in a different test.
 
 **Process.**
 - The repository has a pull request template, and the pull requests for slices 1 to 4 and the GIFs did not follow its headings. It was noticed while writing this.

@@ -613,6 +613,9 @@ def test_counts_add_up_since_the_server_started(
             "rejected": 1,
             "disconnects": 1,
             "errors": 0,
+            "restored": 0,
+            "frozen": 0,
+            "store_errors": 0,
         }
 
 

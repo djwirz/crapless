@@ -24,7 +24,8 @@ A golden trace is a recording of the Python engine that a Rust core must reprodu
 2. **Done:** `derive_events` and the canonical form in Python, with the property test that replaying a log reproduces the state and the events. The contract is in [events.md](events.md).
 3. **Done:** the golden-trace exporter, scenarios and traces. See [golden-traces.md](golden-traces.md).
 3b. **Done:** the core boundary, an adapter and the engine-under-test switch, with a reference core that passes the whole suite. See [core-boundary.md](core-boundary.md).
-4. The store behind the log contract, a host decision and its ADR (supersedes ADR 0009), replay on restart.
+4a. **Done:** the store interface, a SQLite store, the write path and replay on restart, off unless `CRAPLESS_DB` is set. See [ADR 0012](adr/0012-event-store.md) and the runbook.
+4b. A Neon Postgres store behind the same interface, the decision between a blocking driver in a thread and an async interface, and turning it on for the live site (supersedes ADR 0009, changes the page's "start over" wording, How to play and the GIFs). Needs Dan to make the Neon project.
 5. The Rust core, then the Python binding, run against the suite above. The binding replaces the engine in the server, the Python engine is deleted.
 6. WebAssembly in the page (legal moves, bot seats, a replay viewer).
 
@@ -33,10 +34,10 @@ Each step is a fair place to stop.
 ## Open points
 - **`view` is barely tested here.** Crapless has no hidden information. The page hides others' amounts (spec §6), which is a display filter, so the per-seat `view` in the core is proved only with euchre.
 - **The binding surface.** The research note proposes `new_game`, `apply`, `legal` and `view`. Here `legal` is close to `spot_options` in the engine, but `view` and the table's "can I roll, pass or refill" answers are in the server today (`server/tables.py`), so moving them into the core is a real change.
-- **Rules versions.** ADR 0011 freezes a room written under an older version. A policy for friends' tables, easy to change.
+- **Rules versions.** Decided (ADR 0012): a room written under an older version, or one that does not replay to its own events, is frozen, and its link opens a new room.
 - **Number bounds.** The core would use fixed-width integers; the Python engine has none. Odd settings (huge limits) need a stated bound.
-- **Hosting.** Free-tier Postgres limits, and whether a deploy runs two instances for a while (so the unique `(room, seq)` matters), are not checked.
-- **Seat record.** Names, colours and hashed tokens outside the log. Not designed here.
+- **Hosting.** Read on 2026-12-20 and written in ADR 0012: Render's free Postgres expires and is deleted, Supabase pauses after a week, Neon Free is the candidate. Whether a card is needed for Neon, and whether a Render deploy runs two instances for a while (so the unique `(room, seq)` matters), are not confirmed.
+- **Seat record.** Decided in ADR 0012: name, colour and hashed token, in the store beside the log, not in it.
 - **Privacy in the log.** The log holds seat ids and dice only. If it ever needs display names, that is a new decision.
 
 ## Performance: where measurements go

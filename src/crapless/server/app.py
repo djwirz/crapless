@@ -15,6 +15,7 @@ from pydantic import ValidationError
 
 from crapless.server import messages
 from crapless.server.stats import page as stats_page
+from crapless.server.store import SqliteStore
 from crapless.server.tables import (
     Bucket,
     Busy,
@@ -124,7 +125,9 @@ def create_app(
     summary_seconds: float = SUMMARY_SECONDS,
 ) -> FastAPI:
     _log_to_stdout()
-    registry = tables if tables is not None else Tables()
+    # Rooms are kept only if a file is named (ADR 0012). Unset, tables live in memory (ADR 0009).
+    path = os.environ.get("CRAPLESS_DB")
+    registry = tables if tables is not None else Tables(store=SqliteStore(path) if path else None)
     open_sockets: set[WebSocket] = set()
 
     async def tick() -> None:

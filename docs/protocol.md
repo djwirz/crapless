@@ -34,6 +34,7 @@ A seat has one connection. A newer one takes it over and the older is closed. A 
 - `id` is chosen by the client, up to 64 characters, and unique per request. The server remembers the most recent ones for each seat: a repeat does nothing and is answered with the current `state`.
 - `roll` is the roll number from the latest `state`. A request meant for an earlier roll is rejected.
 - A `roll` within about two seconds of someone else's bet is rejected with `still_betting`.
+- If the server keeps tables in a store (ADR 0012) and cannot write, a request is rejected with `not_saved`, nothing has changed, and the same `id` may be sent again.
 
 ## Server to client
 **`state`** is the whole table as one player sees it. Replace what you had.

@@ -12,6 +12,7 @@ from crapless.engine import (
     TRUE_ODDS,
     Action,
     Bet,
+    Event,
     Join,
     Leave,
     PassDice,
@@ -25,11 +26,16 @@ from crapless.engine import (
     SetWorking,
     TableState,
     apply,
+    canonical_json,
     come,
     come_odds,
+    derive_events,
     new_table,
     place,
+    replay,
     spot_options,
+    state_to_json,
+    table_opened,
 )
 
 PLAYERS = st.sampled_from(["ana", "bo", "cy", "dee"])
@@ -57,10 +63,17 @@ class Table(RuleBasedStateMachine):
     """Chips brought in by joining and refilling, less those taken away by leaving."""
     house: int
     """What the house has paid out, less what it has collected."""
+    settings: Settings
+    log: list[Action]
+    """The accepted actions, which is what a room's log holds (ADR 0011)."""
+    events: list[Event]
 
     @initialize(working=st.booleans(), bankroll=st.sampled_from([40, 1000]))
     def open_table(self, working: bool, bankroll: int) -> None:
-        self.state = new_table(Settings(come_odds_on_come_out=working, starting_bankroll=bankroll))
+        self.settings = Settings(come_odds_on_come_out=working, starting_bankroll=bankroll)
+        self.state = new_table(self.settings)
+        self.log = []
+        self.events = []
         self.issued = 0
         self.house = 0
         self.do(Join("ana"))
@@ -74,6 +87,11 @@ class Table(RuleBasedStateMachine):
             event(f"rejected: {rejected.code}")
             return None
         self.state = result.state
+        derived = derive_events(before, action, result)
+        # Every change is told, and a change of nothing is not.
+        assert derived or (result.state == before and not result.settlements)
+        self.log.append(action)
+        self.events.extend(derived)
         self.check_pedantic(before, action, result.state)
         self.check_settlements(before, action, result)
         self.check_repeat(action, result.state)
@@ -220,6 +238,18 @@ class Table(RuleBasedStateMachine):
         assert chips(self.state) == self.issued + self.house
         assert all(s.bankroll >= 0 for s in self.state.seats)
         assert all(amount > 0 for amount in self.state.bets.values())
+
+    def teardown(self) -> None:
+        """ADR 0011: the accepted actions alone rebuild the state and every event.
+
+        Checked once at the end of each run, not after every step: a replay is the whole log.
+        """
+        replayed = replay(self.settings, self.log)
+        assert replayed.state == self.state
+        assert replayed.events == (table_opened(self.settings), *self.events)
+        assert canonical_json(state_to_json(replayed.state)) == canonical_json(
+            state_to_json(self.state)
+        )
 
     @invariant()
     def one_shooter(self) -> None:

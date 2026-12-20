@@ -15,7 +15,8 @@ from pydantic import ValidationError
 
 from crapless.server import messages
 from crapless.server.stats import page as stats_page
-from crapless.server.store import SqliteStore
+from crapless.server.store import EventStore, SqliteStore
+from crapless.server.store_postgres import PostgresStore
 from crapless.server.tables import (
     Bucket,
     Busy,
@@ -125,9 +126,7 @@ def create_app(
     summary_seconds: float = SUMMARY_SECONDS,
 ) -> FastAPI:
     _log_to_stdout()
-    # Rooms are kept only if a file is named (ADR 0012). Unset, tables live in memory (ADR 0009).
-    path = os.environ.get("CRAPLESS_DB")
-    registry = tables if tables is not None else Tables(store=SqliteStore(path) if path else None)
+    registry = tables if tables is not None else Tables(store=_store_from_environment())
     open_sockets: set[WebSocket] = set()
 
     async def tick() -> None:
@@ -259,6 +258,19 @@ def create_app(
     if page.is_dir():
         app.mount("/", StaticFiles(directory=page, html=True), name="page")
     return app
+
+
+def _store_from_environment() -> EventStore | None:
+    """Rooms are kept only if a database is named (ADR 0012, ADR 0013).
+
+    `DATABASE_URL` is a Postgres, which is what Neon gives; `CRAPLESS_DB` is a SQLite file for
+    trying it locally. Neither set: tables live in memory, as deployed (ADR 0009).
+    """
+    if url := os.environ.get("DATABASE_URL"):
+        return PostgresStore(url)
+    if path := os.environ.get("CRAPLESS_DB"):
+        return SqliteStore(path)
+    return None
 
 
 def _log_to_stdout() -> None:

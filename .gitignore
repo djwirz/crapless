@@ -18,3 +18,4 @@ build/
 .hypothesis/
 test-results/
 playwright-report/
+.neon

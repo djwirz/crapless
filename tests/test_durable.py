@@ -5,6 +5,8 @@ clock the test controls, and a "restart" is a new `Tables` on the same store.
 """
 
 import json
+import os
+import secrets
 import sqlite3
 import tempfile
 from collections.abc import Callable, Iterator
@@ -29,6 +31,7 @@ from crapless.server.store import (
     StoreError,
     digest,
 )
+from crapless.server.store_postgres import PostgresStore
 from crapless.server.tables import (
     BET_PAUSE,
     SHOOTER_AWAY,
@@ -91,14 +94,33 @@ def canon(table: Table) -> str:
     return engine.canonical_json(engine.state_to_json(table.state))
 
 
-@pytest.fixture(params=["memory", "sqlite"])
+POSTGRES = os.environ.get("CRAPLESS_TEST_DATABASE_URL")
+"""A direct (not pooled) Postgres URL, such as a Neon dev branch. Each test has its own schema."""
+
+
+@pytest.fixture(
+    params=[
+        "memory",
+        "sqlite",
+        pytest.param(
+            "postgres",
+            marks=pytest.mark.skipif(not POSTGRES, reason="CRAPLESS_TEST_DATABASE_URL is not set"),
+        ),
+    ]
+)
 def store(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[EventStore]:
     if request.param == "memory":
         yield MemoryStore()
-    else:
+    elif request.param == "sqlite":
         sqlite = SqliteStore(str(tmp_path / "rooms.db"))
         yield sqlite
         sqlite.close()
+    else:
+        assert POSTGRES
+        postgres = PostgresStore(POSTGRES, schema=f"test_{secrets.token_hex(6)}")
+        yield postgres
+        postgres.drop_schema()
+        postgres.close()
 
 
 def entry(name: str = "seat_joined", **data: Any) -> Entry:
@@ -175,21 +197,46 @@ def test_a_sqlite_room_is_there_after_the_file_is_reopened(tmp_path: Path) -> No
     second.close()
 
 
+@pytest.mark.skipif(not POSTGRES, reason="CRAPLESS_TEST_DATABASE_URL is not set")
+def test_postgres_opens_a_new_connection_when_neon_has_closed_the_old_one() -> None:
+    assert POSTGRES
+    postgres = PostgresStore(POSTGRES, schema=f"test_{secrets.token_hex(6)}")
+    try:
+        postgres.create_room("r1", digest("code"), [entry("table_opened")])
+        assert postgres._conn is not None
+        postgres._conn.close()  # What an idle Neon compute does to a connection.
+        assert [e.seq for e in postgres.read("r1", 0)] == [1]
+        mine = [entry(seat="p1")]
+        postgres.append("r1", 1, mine)
+        postgres.append("r1", 1, mine)  # The same write, tried again after a drop: kept once.
+        assert [e.seq for e in postgres.read("r1", 0)] == [1, 2]
+    finally:
+        postgres.drop_schema()
+        postgres.close()
+
+
 # A table across a restart
 
 
 class World:
     """A server on one file. `restart` throws the server away and starts another on the file."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, *, postgres: str | None = None) -> None:
         self.path = str(path)
+        self.postgres = postgres
+        self.schema = f"test_{secrets.token_hex(6)}"
         self.clock = Clock()
         self.dice = Dice()
-        self.stores: list[SqliteStore] = []
+        self.stores: list[SqliteStore | PostgresStore] = []
         self.open()
 
     def open(self) -> None:
-        self.store = SqliteStore(self.path, synchronous="OFF")
+        if self.postgres:
+            self.store: SqliteStore | PostgresStore = PostgresStore(
+                self.postgres, schema=self.schema
+            )
+        else:
+            self.store = SqliteStore(self.path, synchronous="OFF")
         self.stores.append(self.store)
         self.tables = Tables(clock=self.clock, store=self.store)
 
@@ -200,6 +247,10 @@ class World:
     def close(self) -> None:
         for store in self.stores:
             store.close()  # Closing twice is harmless.
+        if self.postgres:
+            cleaner = PostgresStore(self.postgres, schema=self.schema)
+            cleaner.drop_schema()
+            cleaner.close()
 
     def sit(self, name: str, token: str | None = None) -> tuple[Table, Player, str | None]:
         return sit(self.tables, name, token)
@@ -220,6 +271,33 @@ def world(tmp_path: Path) -> Iterator[World]:
     w = World(tmp_path / "rooms.db")
     yield w
     w.close()
+
+
+@pytest.mark.skipif(not POSTGRES, reason="CRAPLESS_TEST_DATABASE_URL is not set")
+def test_a_table_comes_back_from_postgres_after_a_restart(tmp_path: Path) -> None:
+    w = World(tmp_path / "unused.db", postgres=POSTGRES)
+    try:
+        table, ana, bo = play_a_little(w)
+        before, ref = canon(table), table.id
+        w.restart()
+        again, ana2, _ = w.sit("Ana", ana.token)
+        _, bo2, notice = w.sit("Bo", bo.token)
+        assert (again.id, canon(again), ana2.seat, bo2.seat, notice) == (
+            ref,
+            before,
+            "p1",
+            "p2",
+            None,
+        )
+        assert w.ask(again, ana2, "bet", spot={"kind": "pass", "number": None}, amount=10) is None
+        w.restart()
+        third, _, _ = w.sit("Ana", ana.token)
+        assert third.state.bets == again.state.bets
+        assert [e.seq for e in w.store.read(ref, 0)] == list(
+            range(1, len(w.store.read(ref, 0)) + 1)
+        )
+    finally:
+        w.close()
 
 
 def play_a_little(w: World) -> tuple[Table, Player, Player]:

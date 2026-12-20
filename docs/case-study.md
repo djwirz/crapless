@@ -22,7 +22,7 @@ Crapless craps has few places to play it, and fewer to play it with particular p
 - **Invariants.** Random sequences of actions check that chips add up, no bet is settled twice and there is exactly one shooter.
 - **A shared table.** Server tests run several players over real WebSockets, with drops, duplicates and a controlled clock for the absence rules. A browser test seats two phones and gives each a turn.
 - **Phone fit.** A browser check on three small screen sizes requires thumb-sized targets and no scrolling.
-- **Across a restart.** A test restarts the server at random points in random play, on a real SQLite file, and checks after every step that chips add up, each roll settles each bet once, there is one shooter, and the log replays to the same table and the same events. Broken logs freeze the room rather than guess. Not tried: a real restart on Render, or any hosted database.
+- **Across a restart.** A test restarts the server at random points in random play, on a real SQLite file, and checks after every step that chips add up, each roll settles each bet once, there is one shooter, and the log replays to the same table and the same events. Broken logs freeze the room rather than guess. The same tests run against a Neon Postgres branch when asked to. Not tried: a real restart on Render, or Render talking to Neon.
 - **Operations.** Deploys from `main` only after CI passes; [a runbook](runbook.md) explains a disputed roll.
 
 ## Where v1 stands

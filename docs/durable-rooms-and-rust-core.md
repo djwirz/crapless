@@ -25,7 +25,8 @@ A golden trace is a recording of the Python engine that a Rust core must reprodu
 3. **Done:** the golden-trace exporter, scenarios and traces. See [golden-traces.md](golden-traces.md).
 3b. **Done:** the core boundary, an adapter and the engine-under-test switch, with a reference core that passes the whole suite. See [core-boundary.md](core-boundary.md).
 4a. **Done:** the store interface, a SQLite store, the write path and replay on restart, off unless `CRAPLESS_DB` is set. See [ADR 0012](adr/0012-event-store.md) and the runbook.
-4b. A Neon Postgres store behind the same interface, the decision between a blocking driver in a thread and an async interface, and turning it on for the live site (supersedes ADR 0009, changes the page's "start over" wording, How to play and the GIFs). Needs Dan to make the Neon project.
+4b. **Done:** a Neon Postgres store behind the same interface, synchronous (ADR 0013), tried on a Neon dev branch. Writes took about 120 ms from a laptop, which blocks every table meanwhile.
+4c. Setting `DATABASE_URL` on Render, measured from Render first; the page's "start over" wording, How to play, the look files and the GIFs; and, if 120 ms is too slow there, an async store. That change supersedes ADR 0009. Dan's step.
 5. The Rust core, then the Python binding, run against the suite above. The binding replaces the engine in the server, the Python engine is deleted.
 6. WebAssembly in the page (legal moves, bot seats, a replay viewer).
 

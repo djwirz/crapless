@@ -30,8 +30,8 @@ Merging to `main` deploys once CI passes. A deploy restarts the server, so every
 
 When Render reports a successful deploy to GitHub, the **Smoke check** workflow asks the live site for `/healthz` and the page, waiting through a cold start and retrying once. It shows that the site answers, not which commit is serving. It can also be run by hand from the Actions tab.
 
-## Rooms kept in a file (ADR 0012)
-Off on the live site. To try it, set `CRAPLESS_DB` to a file path before starting the server, and tables then survive a restart of that process. Render's free tier wipes local files, so setting it there would keep nothing.
+## Rooms kept in a store (ADR 0012, ADR 0013)
+Off on the live site. `DATABASE_URL` (the pooled Neon URL) keeps rooms in Postgres; `CRAPLESS_DB` (a file path) keeps them in SQLite, which is for trying it locally, since Render's free tier wipes local files. Neither set: memory only. Setting `DATABASE_URL` on Render is what turns it on, and comes with its own change to the page's "start over" wording. The schema is made on first start. For Neon, read a room with `neon connection-string` and `psql`: `SELECT seq, type, data FROM events WHERE room = 'REF' ORDER BY seq`.
 - **Log lines.** `table_restored` (a table was rebuilt from its log), `room_frozen` with a `why` (rules version, a gap, events that differ from what the rules derive, a seat without a record), `store_error` (a write or read failed; players see `not_saved` or "busy"). `/stats` totals and the five-minute `summary` carry `restored`, `frozen` and `store_errors`.
 - **Reading a room.** `sqlite3 FILE "SELECT seq, type, data FROM events WHERE room = 'REF' ORDER BY seq"`. `cause` says who asked and whether the server did it (`origin`). Neither the invite code nor a seat token is in the file, only their hashes, but the `seats` table holds display names.
 - **A frozen room** keeps its log and is never written to again; its link opens a new room.

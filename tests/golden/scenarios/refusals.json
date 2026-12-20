@@ -1,0 +1,20 @@
+{"description":"One of each way an action can be refused.","name":"refusals","settings":{"come_odds_on_come_out":false,"max_bet":500,"min_bet":5,"odds_multiple":3,"pedantic_place_min":4,"place_pays":{"10":[9,5],"11":[11,4],"12":[11,2],"2":[11,2],"3":[11,4],"4":[9,5],"5":[7,5],"6":[7,6],"8":[7,6],"9":[7,5]},"starting_bankroll":100},"version":1,"actions":[
+{"player":"ana","type":"join"},
+{"player":"bo","type":"join"},
+{"amount":-1,"bet":{"kind":"pass","number":null},"player":"bo","roll_number":0,"type":"set_bet"},
+{"amount":4,"bet":{"kind":"pass","number":null},"player":"bo","roll_number":0,"type":"set_bet"},
+{"amount":501,"bet":{"kind":"pass","number":null},"player":"bo","roll_number":0,"type":"set_bet"},
+{"amount":150,"bet":{"kind":"pass","number":null},"player":"bo","roll_number":0,"type":"set_bet"},
+{"amount":31,"bet":{"kind":"place","number":6},"player":"bo","roll_number":0,"type":"set_bet"},
+{"amount":10,"bet":{"kind":"come","number":null},"player":"bo","roll_number":0,"type":"set_bet"},
+{"amount":10,"bet":{"kind":"pass_odds","number":null},"player":"bo","roll_number":0,"type":"set_bet"},
+{"amount":10,"bet":{"kind":"come_odds","number":6},"player":"bo","roll_number":0,"type":"set_bet"},
+{"amount":30,"bet":{"kind":"pass","number":null},"player":"ana","roll_number":0,"type":"set_bet"},
+{"die1":3,"die2":3,"player":"ana","roll_number":0,"type":"roll"},
+{"amount":5,"bet":{"kind":"pass","number":null},"player":"bo","roll_number":1,"type":"set_bet"},
+{"amount":40,"bet":{"kind":"pass","number":null},"player":"ana","roll_number":1,"type":"set_bet"},
+{"amount":12,"bet":{"kind":"place","number":8},"player":"bo","roll_number":0,"type":"set_bet"},
+{"die1":3,"die2":4,"player":"bo","roll_number":1,"type":"roll"},
+{"die1":3,"die2":4,"player":"zed","roll_number":1,"type":"roll"},
+{"die1":7,"die2":1,"player":"ana","roll_number":1,"type":"roll"}
+]}

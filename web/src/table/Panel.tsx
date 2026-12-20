@@ -33,7 +33,6 @@ export function Panel({ table, busy, announcement, send, close }: Props) {
   });
   // The sheet never closes itself: it asks, and the page closes it.
   useEvent<CustomEvent<{ reason: string }>>(sheet, "pb-close", (e) => {
-    console.debug("DEBUG pb-close", e.detail.reason, performance.now(), disarmedByEscape.current);
     if (e.detail.reason === "escape" && performance.now() - disarmedByEscape.current < 250) {
       e.preventDefault();
       return;

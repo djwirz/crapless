@@ -1,0 +1,13 @@
+{"description":"A pass bet, a Place bet and odds through a point made.","name":"shooter-turn","settings":{"come_odds_on_come_out":false,"max_bet":500,"min_bet":5,"odds_multiple":3,"pedantic_place_min":4,"place_pays":{"10":[9,5],"11":[11,4],"12":[11,2],"2":[11,2],"3":[11,4],"4":[9,5],"5":[7,5],"6":[7,6],"8":[7,6],"9":[7,5]},"starting_bankroll":1000},"version":1,"actions":[
+{"player":"ana","type":"join"},
+{"player":"bo","type":"join"},
+{"amount":30,"bet":{"kind":"pass","number":null},"player":"ana","roll_number":0,"type":"set_bet"},
+{"amount":30,"bet":{"kind":"place","number":6},"player":"bo","roll_number":0,"type":"set_bet"},
+{"die1":4,"die2":4,"player":"ana","roll_number":0,"type":"roll"},
+{"amount":30,"bet":{"kind":"pass_odds","number":null},"player":"ana","roll_number":1,"type":"set_bet"},
+{"die1":3,"die2":3,"player":"ana","roll_number":1,"type":"roll"},
+{"die1":2,"die2":3,"player":"ana","roll_number":2,"type":"roll"},
+{"die1":4,"die2":4,"player":"ana","roll_number":3,"type":"roll"},
+{"amount":30,"bet":{"kind":"pass","number":null},"player":"ana","roll_number":4,"type":"set_bet"},
+{"die1":3,"die2":4,"player":"ana","roll_number":4,"type":"roll"}
+]}

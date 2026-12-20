@@ -24,6 +24,7 @@ All five slices of spec §9 are built and live at https://crapless.onrender.com 
 - **Play money only (ADR 0003).** Never sell chips or anything else, never award prizes or anything redeemable, no ads, no links to real-money gambling, no sweepstakes mechanics.
 - This repo is public. No personal details about the people it's built for.
 - Python for the server (ADR 0004). No installable-PWA extras (ADR 0005).
+- **The durable-rooms and Rust-core work is not governed by "fun first" or "don't add a tool to show a skill" (ADR 0011).** Dan chose it deliberately as over-engineered portfolio work on 2026-12-20. Every other rule, the invariants and the play-money limits still apply.
 - Free tiers first. Nothing paid without Dan's go-ahead.
 - Secrets never in the repo, logs or PR text.
 - Never employer code, data or names beyond what's public.

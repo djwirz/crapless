@@ -1,7 +1,7 @@
 # 7. The rules engine is a pure function over immutable state
 
 Date: 2026-11-26
-Status: Accepted
+Status: Accepted. Option 3 (an event log) was later reversed by ADR 0011; the decision below stands.
 
 ## Context
 ADR 0002 puts every decision on the server. The server, the protocol and the tests all build on how the engine is called, and phones send late and repeated messages.

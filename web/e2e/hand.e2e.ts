@@ -298,6 +298,7 @@ test("the players sheet closes by Escape, and Leave asks twice", async ({ browse
   await players.focus();
   await page.keyboard.press("Enter");
   await expect(dialog).toBeVisible();
+  page.on("console", (m) => console.log("PAGE", m.text()));
   await page.evaluate(() => {
     const seen: string[] = ((window as unknown as { __seen: string[] }).__seen = []);
     document.addEventListener("pb-close", (e) => seen.push(`pb-close ${(e as CustomEvent).detail.reason} ${e.defaultPrevented}`), true);

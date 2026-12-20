@@ -39,6 +39,10 @@ jobs:
       - run: uv run ruff format --check
       - run: uv run mypy
       - run: uv run pytest
+      # The same tests through the reference core's JSON boundary (docs/core-boundary.md).
+      - run: uv run pytest --deselect tests/test_properties.py
+        env:
+          CRAPLESS_CORE: core_reference
 
   web:
     runs-on: ubuntu-latest

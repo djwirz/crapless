@@ -23,6 +23,7 @@ A golden trace is a recording of the Python engine that a Rust core must reprodu
 1. ADR 0011 (this PR), then the envelope is adopted by euchre's ADR.
 2. **Done:** `derive_events` and the canonical form in Python, with the property test that replaying a log reproduces the state and the events. The contract is in [events.md](events.md).
 3. **Done:** the golden-trace exporter, scenarios and traces. See [golden-traces.md](golden-traces.md).
+3b. **Done:** the core boundary, an adapter and the engine-under-test switch, with a reference core that passes the whole suite. See [core-boundary.md](core-boundary.md).
 4. The store behind the log contract, a host decision and its ADR (supersedes ADR 0009), replay on restart.
 5. The Rust core, then the Python binding, run against the suite above. The binding replaces the engine in the server, the Python engine is deleted.
 6. WebAssembly in the page (legal moves, bot seats, a replay viewer).

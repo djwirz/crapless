@@ -1,7 +1,33 @@
-styles.css 61a1daf38b02479c22aacb564f59ac4c7e52cc2b8008f69bd38ab442e98986ee
+styles.css 94a25984354f934ddeef6b03946d01da68300c36dc753a235d43d2fb4226292a
+@djwirzz/components 0.4.0
 == the switch, off
-<div class="sheet" role="dialog" aria-label="Players">
-<div class="body">
+<pb-sheet open="" placement="auto">
+<#shadow>
+<dialog aria-labelledby="title" aria-modal="true" open="">
+      <div class="grab" aria-hidden="true">
+</div>
+      <header>
+        <div class="title" id="title" role="heading" tabindex="-1" aria-level="2">
+          Players
+        </div>
+        <button class="close" type="button" aria-label="Close">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+</path>
+          </svg>
+        </button>
+      </header>
+      <div class="body">
+        <slot>
+</slot>
+      </div>
+      <footer class="">
+        <slot name="footer">
+</slot>
+      </footer>
+    </dialog>
+</#shadow>
+<div class="panel">
 <ul>
 <li>
 <span class="swatch" style="background: rgb(255, 255, 255);">A</span>
@@ -25,17 +51,102 @@ styles.css 61a1daf38b02479c22aacb564f59ac4c7e52cc2b8008f69bd38ab442e98986ee
 <button>Invite</button>
 <button disabled="">Refill</button>
 <button disabled="">Pass dice</button>
-<button>Leave</button>
+<pb-confirm-button confirm-label="Tap again to leave" variant="secondary">
+<#shadow>
+<pb-button variant="secondary" type="button">
+<#shadow>
+<button part="button" type="button" aria-busy="false">
+      
+      <slot name="leading">
+</slot>
+      <slot>
+</slot>
+    </button>
+</#shadow>
+        <span class="stack">
+          <span class="idle-label">
+<slot>
+</slot>
+</span>
+          <span class="armed-label">
+            <svg class="glyph" viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M7 1.5 13 12.5H1Z M7 5.5v3.5 M7 10.5v.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+</path>
+            </svg>
+            Tap again to leave
+          </span>
+        </span>
+      </pb-button>
+      <span class="spoken" role="status" aria-live="polite">
+</span>
+</#shadow>Leave</pb-confirm-button>
 </div>
-<button aria-pressed="false">Pedantic mode: off<small>Place 2, 3, 11, 12 from 4, with the 1 chip</small>
-</button>
+<pb-switch>
+<#shadow>
+<button type="button" role="switch" aria-labelledby="label" aria-describedby="description" aria-checked="false" aria-busy="false">
+      <span class="track" aria-hidden="true">
+        <span class="thumb">
+          <svg class="on-mark" viewBox="0 0 12 12">
+            <path d="M2.5 6.5 5 9l4.5-5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+</path>
+          </svg>
+          <svg class="off-mark" viewBox="0 0 12 12">
+            <path d="M3 6h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+</path>
+          </svg>
+          <svg class="spinner" viewBox="0 0 12 12">
+            <path d="M10 6A4 4 0 1 1 6 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+</path>
+          </svg>
+        </span>
+      </span>
+      <span class="text">
+        <span class="label" id="label">
+<slot>
+</slot>
+</span>
+        <span class="description" id="description">
+<slot name="description">
+</slot>
+</span>
+      </span>
+      <span class="state" aria-hidden="true">Off</span>
+    </button>
+</#shadow>Pedantic mode<span slot="description">Place 2, 3, 11, 12 from 4, with the 1 chip</span>
+</pb-switch>
 <p class="ref">Table ref …</p>
 </div>
-<button class="close">Back to the table</button>
-</div>
+<button slot="footer" class="close">Back to the table</button>
+</pb-sheet>
 == the switch, on
-<div class="sheet" role="dialog" aria-label="Players">
-<div class="body">
+<pb-sheet open="" placement="auto">
+<#shadow>
+<dialog aria-labelledby="title" aria-modal="true" open="">
+      <div class="grab" aria-hidden="true">
+</div>
+      <header>
+        <div class="title" id="title" role="heading" tabindex="-1" aria-level="2">
+          Players
+        </div>
+        <button class="close" type="button" aria-label="Close">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+</path>
+          </svg>
+        </button>
+      </header>
+      <div class="body">
+        <slot>
+</slot>
+      </div>
+      <footer class="">
+        <slot name="footer">
+</slot>
+      </footer>
+    </dialog>
+</#shadow>
+<div class="panel">
+<p role="status" class="notice announce">Pedantic mode enabled for Bo</p>
 <ul>
 <li>
 <span class="swatch" style="background: rgb(255, 255, 255);">A</span>
@@ -58,18 +169,76 @@ styles.css 61a1daf38b02479c22aacb564f59ac4c7e52cc2b8008f69bd38ab442e98986ee
 <button>Invite</button>
 <button disabled="">Refill</button>
 <button disabled="">Pass dice</button>
-<button>Leave</button>
+<pb-confirm-button confirm-label="Tap again to leave" variant="secondary">
+<#shadow>
+<pb-button variant="secondary" type="button">
+<#shadow>
+<button part="button" type="button" aria-busy="false">
+      
+      <slot name="leading">
+</slot>
+      <slot>
+</slot>
+    </button>
+</#shadow>
+        <span class="stack">
+          <span class="idle-label">
+<slot>
+</slot>
+</span>
+          <span class="armed-label">
+            <svg class="glyph" viewBox="0 0 14 14" aria-hidden="true">
+              <path d="M7 1.5 13 12.5H1Z M7 5.5v3.5 M7 10.5v.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+</path>
+            </svg>
+            Tap again to leave
+          </span>
+        </span>
+      </pb-button>
+      <span class="spoken" role="status" aria-live="polite">
+</span>
+</#shadow>Leave</pb-confirm-button>
 </div>
-<button aria-pressed="true">Pedantic mode: on<small>Place 2, 3, 11, 12 from 4, with the 1 chip</small>
-</button>
+<pb-switch checked="">
+<#shadow>
+<button type="button" role="switch" aria-labelledby="label" aria-describedby="description" aria-checked="true" aria-busy="false">
+      <span class="track" aria-hidden="true">
+        <span class="thumb">
+          <svg class="on-mark" viewBox="0 0 12 12">
+            <path d="M2.5 6.5 5 9l4.5-5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+</path>
+          </svg>
+          <svg class="off-mark" viewBox="0 0 12 12">
+            <path d="M3 6h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+</path>
+          </svg>
+          <svg class="spinner" viewBox="0 0 12 12">
+            <path d="M10 6A4 4 0 1 1 6 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+</path>
+          </svg>
+        </span>
+      </span>
+      <span class="text">
+        <span class="label" id="label">
+<slot>
+</slot>
+</span>
+        <span class="description" id="description">
+<slot name="description">
+</slot>
+</span>
+      </span>
+      <span class="state" aria-hidden="true">On</span>
+    </button>
+</#shadow>Pedantic mode<span slot="description">Place 2, 3, 11, 12 from 4, with the 1 chip</span>
+</pb-switch>
 <p class="ref">Table ref …</p>
 </div>
-<button class="close">Back to the table</button>
-</div>
+<button slot="footer" class="close">Back to the table</button>
+</pb-sheet>
 == what Ana is told
 <div id="root">
 <main>
-<p role="status" class="banner passing announce">Pedantic mode enabled for Bo</p>
 <svg class="felt" viewBox="0 0 360 590" preserveAspectRatio="xMidYMax meet" aria-label="Crapless craps table">
 <rect class="cloth" width="360" height="590" rx="12">
 </rect>
@@ -293,12 +462,12 @@ styles.css 61a1daf38b02479c22aacb564f59ac4c7e52cc2b8008f69bd38ab442e98986ee
 <text x="180" y="558" dy="0.35em">ROLL</text>
 </g>
 </svg>
+<p role="status" class="banner passing announce">Pedantic mode enabled for Bo</p>
 </main>
 </div>
 == 4 on the 3
 <div id="root">
 <main>
-<p role="status" class="banner passing announce">Pedantic mode enabled for Bo</p>
 <svg class="felt" viewBox="0 0 360 590" preserveAspectRatio="xMidYMax meet" aria-label="Crapless craps table">
 <rect class="cloth" width="360" height="590" rx="12">
 </rect>
@@ -530,6 +699,7 @@ styles.css 61a1daf38b02479c22aacb564f59ac4c7e52cc2b8008f69bd38ab442e98986ee
 <text x="180" y="558" dy="0.35em">ROLL</text>
 </g>
 </svg>
+<p role="status" class="banner passing announce">Pedantic mode enabled for Bo</p>
 </main>
 </div>
 == the rules

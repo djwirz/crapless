@@ -1,10 +1,5 @@
 /* Classic casino: green felt, cream lettering, colored chips. */
 :root {
-  --felt: #0b5a39;
-  --felt-dark: #06382a;
-  --cream: #f3ead2;
-  --gold: #e8c15a;
-  --wood: #2a180d;
   color-scheme: dark;
   font-family: Georgia, "Times New Roman", serif;
 }
@@ -381,61 +376,43 @@ text {
   }
 }
 
-/* The players panel and the name form */
-.sheet,
+/* The name form */
 .join {
   position: absolute;
   inset: 0;
   z-index: 2;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: 12px;
   box-sizing: border-box;
   padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
   background: var(--felt-dark);
   overflow-y: auto;
 }
-.join {
-  justify-content: center;
-}
-/* Sits at the bottom, and still scrolls to its top when it is taller than the screen, which
-   justify-content: flex-end would not. */
-.sheet {
-  gap: 8px;
-}
-.sheet .body {
+
+/* The players panel: what goes inside a pb-sheet. The sheet draws the frame and scrolls. */
+.panel {
   display: flex;
-  flex: 1;
   flex-direction: column;
   gap: 8px;
-  min-height: 0;
-  overflow-y: auto;
 }
-.sheet .body > * {
-  flex-shrink: 0;
-}
-.sheet .body > :first-child {
-  margin-top: auto;
-}
-.sheet .close {
-  flex-shrink: 0;
-}
-.sheet ul {
+.panel ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.sheet li {
+.panel li {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 4px 0;
   border-bottom: 1px solid rgb(243 234 210 / 25%);
 }
-.sheet li.away {
+.panel li.away {
   opacity: 0.6;
 }
-.sheet .swatch {
+.panel .swatch {
   display: grid;
   place-items: center;
   width: 24px;
@@ -444,24 +421,30 @@ text {
   color: #111;
   font: bold 12px system-ui, sans-serif;
 }
-.sheet .name {
+.panel .name {
   flex: 1;
 }
-.sheet small {
+.panel small {
   display: block;
   opacity: 0.75;
 }
-.sheet .net,
-.sheet .bankroll {
+.panel .net,
+.panel .bankroll {
   min-width: 3.5em;
   text-align: right;
 }
-.sheet p {
+.panel p {
   margin: 0;
   font-size: 0.85rem;
 }
+/* News for the table, said here too while the sheet covers the page. */
+.panel .notice {
+  padding: 8px 12px;
+  border: 2px solid var(--gold);
+  border-radius: 8px;
+}
 /* Selectable, so it can be copied into a message. */
-.sheet .ref {
+.panel .ref {
   text-align: center;
   opacity: 0.7;
   user-select: text;
@@ -471,7 +454,8 @@ text {
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
-.sheet button,
+.panel button,
+.close,
 .join button,
 .join input,
 .link input {
@@ -484,25 +468,19 @@ text {
   font: inherit;
   font-size: 1rem;
 }
-.sheet button[aria-pressed="true"] {
-  border-color: var(--gold);
-  border-width: 3px;
-  color: var(--gold);
-  font-weight: bold;
-}
-.sheet button small {
-  font-weight: normal;
-}
-.sheet button:disabled,
+.panel button:disabled,
 .join button:disabled {
   opacity: 0.35;
 }
-.sheet .close,
+.close,
 .join button {
   border-color: var(--gold);
   background: var(--gold);
   color: var(--wood);
   font-weight: bold;
+}
+.close {
+  width: 100%;
 }
 .link input {
   width: 100%;

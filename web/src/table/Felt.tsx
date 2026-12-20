@@ -18,10 +18,11 @@ interface Props {
   live: boolean;
   busy: boolean;
   refusal: string | null;
+  announcement: { text: string; n: number } | null;
   send: (intent: Intent) => void;
 }
 
-export function Felt({ table: newest, live, busy: waiting, refusal, send }: Props) {
+export function Felt({ table: newest, live, busy: waiting, refusal, announcement, send }: Props) {
   const { shown: table, throwing, result } = useThrow(newest, live);
   const busy = waiting || throwing;
   const held = usePause(table);
@@ -257,7 +258,22 @@ export function Felt({ table: newest, live, busy: waiting, refusal, send }: Prop
         </text>
       </Button>
     </svg>
-      {open && <Panel table={table} busy={busy} send={send} close={() => setOpen(false)} />}
+      {/* Keyed, so that each new one starts its few seconds afresh. While the players panel is
+          open it shows the news itself, because the panel covers this. */}
+      {announcement && !open && (
+        <p key={announcement.n} role="status" className="banner passing announce">
+          {announcement.text}
+        </p>
+      )}
+      {open && (
+        <Panel
+          table={table}
+          busy={busy}
+          announcement={announcement}
+          send={send}
+          close={() => setOpen(false)}
+        />
+      )}
       {rules && <HowToPlay close={() => setRules(false)} />}
     </>
   );

@@ -34,6 +34,7 @@ from crapless.engine import (
     place,
     replay,
     spot_options,
+    state_from_json,
     state_to_json,
     table_opened,
 )
@@ -90,6 +91,8 @@ class Table(RuleBasedStateMachine):
         derived = derive_events(before, action, result)
         # Every change is told, and a change of nothing is not.
         assert derived or (result.state == before and not result.settlements)
+        # Nothing about the table is lost by writing it as JSON (the boundary of a core).
+        assert state_from_json(state_to_json(result.state)) == result.state
         self.log.append(action)
         self.events.extend(derived)
         self.check_pedantic(before, action, result.state)

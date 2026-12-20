@@ -22,6 +22,9 @@ from crapless.engine.canonical import (
     canonical_json,
     settings_from_json,
     settings_to_json,
+    spot_options_from_json,
+    spot_options_to_json,
+    state_from_json,
     state_to_json,
 )
 from crapless.engine.events import Diverged, Event, Replayed, derive_events, replay, table_opened
@@ -91,6 +94,9 @@ __all__ = [
     "settings_to_json",
     "smallest_bet",
     "spot_options",
+    "spot_options_from_json",
+    "spot_options_to_json",
+    "state_from_json",
     "state_to_json",
     "table_opened",
 ]

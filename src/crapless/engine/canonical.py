@@ -7,7 +7,8 @@ implementation can match byte for byte. Anything unordered in the engine is writ
 import json
 from collections.abc import Mapping
 from fractions import Fraction
-from typing import assert_never
+from types import MappingProxyType
+from typing import assert_never, cast
 
 from crapless.engine.actions import (
     Action,
@@ -20,8 +21,9 @@ from crapless.engine.actions import (
     SetPedantic,
     SetWorking,
 )
-from crapless.engine.model import Bet, BetKind, TableState
+from crapless.engine.model import Bet, BetKind, Seat, TableState
 from crapless.engine.settings import Settings
+from crapless.engine.spots import SpotOptions
 
 type Json = bool | int | str | list[Json] | dict[str, Json] | None
 
@@ -90,7 +92,13 @@ def _int(value: Json) -> int:
     return value
 
 
-def state_to_json(state: TableState) -> Json:
+def _loose(value: Json) -> int:
+    """An amount or a die as sent. Not checked here: the rules refuse a wrong one with a reason
+    (`bad_amount`, `bad_dice`), so a float or a string reaches them and is not a crash."""
+    return cast(int, value)
+
+
+def state_to_json(state: TableState) -> dict[str, Json]:
     order = {seat.player: index for index, seat in enumerate(state.seats)}
     bets = sorted(state.bets.items(), key=lambda item: (order[item[0][0]], spot_key(item[0][1])))
     working = sorted(state.working, key=lambda item: (order[item[0]], item[1]))
@@ -109,6 +117,69 @@ def state_to_json(state: TableState) -> Json:
         ],
         "working": [[player, number] for player, number in working],
     }
+
+
+def state_from_json(obj: Mapping[str, Json]) -> TableState:
+    """The inverse of `state_to_json`. `settings` must be present."""
+    settings = obj["settings"]
+    seats = obj["seats"]
+    bets = obj["bets"]
+    working = obj["working"]
+    assert isinstance(settings, dict)
+    assert isinstance(seats, list) and isinstance(bets, list) and isinstance(working, list)
+    shooter, point = obj["shooter"], obj["point"]
+    assert shooter is None or isinstance(shooter, str)
+    assert point is None or type(point) is int
+    held: dict[tuple[str, Bet], int] = {}
+    for entry in bets:
+        assert isinstance(entry, dict)
+        seat, bet = entry["seat"], entry["bet"]
+        assert isinstance(seat, str) and isinstance(bet, dict)
+        held[seat, bet_from_json(bet)] = _int(entry["amount"])
+    on: set[tuple[str, int]] = set()
+    for pair in working:
+        assert isinstance(pair, list)
+        player, number = pair
+        assert isinstance(player, str)
+        on.add((player, _int(number)))
+    people: list[Seat] = []
+    for seat_json in seats:
+        assert isinstance(seat_json, dict)
+        player = seat_json["player"]
+        assert isinstance(player, str)
+        people.append(Seat(player, _int(seat_json["bankroll"]), seat_json["pedantic"] is True))
+    return TableState(
+        settings=settings_from_json(settings),
+        seats=tuple(people),
+        shooter=shooter,
+        point=point,
+        roll_number=_int(obj["roll_number"]),
+        bets=MappingProxyType(held),
+        working=frozenset(on),
+    )
+
+
+def spot_options_to_json(options: SpotOptions) -> Json:
+    return {
+        "amount": options.amount,
+        "step": options.step,
+        "low": options.low,
+        "high": options.high,
+        "removable": options.removable,
+    }
+
+
+def spot_options_from_json(obj: Mapping[str, Json]) -> SpotOptions:
+    low, high = obj["low"], obj["high"]
+    assert low is None or type(low) is int
+    assert high is None or type(high) is int
+    return SpotOptions(
+        amount=_int(obj["amount"]),
+        step=_int(obj["step"]),
+        low=low,
+        high=high,
+        removable=obj["removable"] is True,
+    )
 
 
 def action_to_json(action: Action) -> Json:
@@ -166,7 +237,9 @@ def action_from_json(obj: Mapping[str, Json]) -> Action:
         case "set_bet":
             bet = obj["bet"]
             assert isinstance(bet, dict)
-            return SetBet(player, bet_from_json(bet), _int(obj["amount"]), _int(obj["roll_number"]))
+            return SetBet(
+                player, bet_from_json(bet), _loose(obj["amount"]), _int(obj["roll_number"])
+            )
         case "set_working":
             return SetWorking(
                 player, _int(obj["number"]), obj["working"] is True, _int(obj["roll_number"])
@@ -174,6 +247,6 @@ def action_from_json(obj: Mapping[str, Json]) -> Action:
         case "pass_dice":
             return PassDice(player, _int(obj["roll_number"]))
         case "roll":
-            return Roll(player, _int(obj["die1"]), _int(obj["die2"]), _int(obj["roll_number"]))
+            return Roll(player, _loose(obj["die1"]), _loose(obj["die2"]), _int(obj["roll_number"]))
         case other:
             raise ValueError(f"unknown action type {other!r}")

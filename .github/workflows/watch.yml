@@ -1,0 +1,39 @@
+name: Watch the live service
+
+# Smoke check only sees the instance that has just started. This asks Render for the record:
+# the latest deploy and the trouble lines in the logs (runbook, "Which engine"). Read-only key.
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+  # Runs once on a pull request that changes it, so a change can be tried before it is merged.
+  pull_request:
+    paths:
+      - .github/workflows/watch.yml
+      - scripts/render_watch.py
+
+permissions: {}
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SITE: https://crapless.onrender.com
+      RENDER_SERVICE_ID: srv-dc449sk9v7es73dquf60
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Wake the free instance
+        run: curl --fail --silent --show-error --max-time 120 --retry 2 --retry-delay 15 --retry-all-errors "$SITE/healthz"
+      - name: Ask Render
+        run: python3 scripts/render_watch.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: render-watch
+          path: render-watch.json
+          retention-days: 90
+          if-no-files-found: ignore

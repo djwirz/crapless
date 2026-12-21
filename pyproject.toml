@@ -11,6 +11,11 @@ dependencies = [
     "uvicorn[standard]>=0.54.0",
 ]
 
+[project.optional-dependencies]
+# The native rules core (rules-core, ADR 0018). Pinned by URL and hash in uv.lock; the server
+# only imports it when CRAPLESS_ENGINE asks for it.
+core = ["crapless-core"]
+
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14"]
 build-backend = "uv_build"
@@ -38,3 +43,18 @@ files = ["src", "tests", "scripts"]
 testpaths = ["tests"]
 addopts = ["--strict-markers", "--strict-config"]
 filterwarnings = ["error"]
+
+[tool.uv]
+# Needed because the core is pinned as one wheel per platform (rules-core publishes these three).
+environments = [
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "sys_platform == 'darwin' and platform_machine == 'x86_64'",
+]
+
+[tool.uv.sources]
+crapless-core = [
+    { url = "https://github.com/djwirz/rules-core/releases/download/v0.1.0/crapless_core-0.1.0-cp314-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", marker = "sys_platform == 'linux' and platform_machine == 'x86_64'" },
+    { url = "https://github.com/djwirz/rules-core/releases/download/v0.1.0/crapless_core-0.1.0-cp314-abi3-macosx_11_0_arm64.whl", marker = "sys_platform == 'darwin' and platform_machine == 'arm64'" },
+    { url = "https://github.com/djwirz/rules-core/releases/download/v0.1.0/crapless_core-0.1.0-cp314-abi3-macosx_10_12_x86_64.whl", marker = "sys_platform == 'darwin' and platform_machine == 'x86_64'" },
+]

@@ -7,8 +7,6 @@ afterwards.
 """
 
 import asyncio
-import json
-import logging
 import re
 import secrets
 import time
@@ -21,6 +19,8 @@ from typing import Any
 
 from crapless import engine
 from crapless.server import messages
+from crapless.server.logline import event
+from crapless.server.rules import PythonRules, Rules, from_environment
 from crapless.server.store import (
     Entry,
     EventStore,
@@ -29,8 +29,6 @@ from crapless.server.store import (
     StoreError,
     digest,
 )
-
-log = logging.getLogger("crapless")
 
 SEATS = 8
 SEATED = "crapless.seat_joined"
@@ -51,11 +49,6 @@ Clock = Callable[[], float]
 
 def secure_dice() -> tuple[int, int]:
     return secrets.randbelow(6) + 1, secrets.randbelow(6) + 1
-
-
-def event(name: str, **fields: object) -> None:
-    """One structured log line. Never pass a token, a table code or a player's name."""
-    log.info(json.dumps({"event": name, **fields}, separators=(",", ":")))
 
 
 class TableFull(Exception):
@@ -104,6 +97,8 @@ COUNTED = (
     "restored",
     "frozen",
     "store_errors",
+    "core_differs",
+    "core_errors",
 )
 """Counted since the server started (spec §7). They are lost with everything else on restart."""
 
@@ -138,6 +133,8 @@ class Table:
     counts: Counter[str] = field(default_factory=Counter)
     """Shared by every table on the server."""
     state: engine.TableState = field(default_factory=engine.new_table)
+    rules: Rules = field(default_factory=PythonRules)
+    """Who decides: the Python engine, the native core, or both (ADR 0018)."""
     players: dict[str, Player] = field(default_factory=dict)
     dice: tuple[int, int] | None = None
     bet_at: dict[str, float] = field(default_factory=dict)
@@ -372,7 +369,7 @@ class Table:
         self, action: engine.Action, *, origin: str = "seat", request: str | None = None
     ) -> engine.Result:
         """The one place a table changes. Decide, write the log, and only then keep the result."""
-        result = engine.apply(self.state, action)
+        result = self.rules.apply(self.state, action)
         if self.store is not None:
             events = engine.derive_events(self.state, action, result)
             if events:
@@ -418,7 +415,7 @@ class Table:
         before = self.state
         action_for = player.seat
         # Refuse for the usual reasons first, and only then for the pause.
-        engine.apply(before, engine.Roll(action_for, 1, 1, roll_number))
+        self.rules.apply(before, engine.Roll(action_for, 1, 1, roll_number))
         if self.pause_left() > 0:
             raise _StillBetting
         die1, die2 = dice()
@@ -497,7 +494,7 @@ class Table:
 
         spots = []
         for bet in offered:
-            options = engine.spot_options(state, seat, bet)
+            options = self.rules.spot_options(state, seat, bet)
             up = bet.kind is engine.BetKind.PLACE and options.amount > 0
             spots.append(
                 messages.SpotView(
@@ -538,9 +535,9 @@ class Table:
             roll_blocked=self._roll_blocked(seat),
             wait_ms=round(self.pause_left() * 1000) if shooter else 0,
             can_refill=mine.bankroll < state.settings.starting_bankroll,
-            low_on_chips=mine.bankroll < engine.smallest_bet(state, seat),
+            low_on_chips=mine.bankroll < self.rules.smallest_bet(state, seat),
             can_pass=shooter and len(state.seats) > 1,
-            leave_blocked=_refusal(state, engine.Leave(seat)),
+            leave_blocked=_refusal(self.rules, state, engine.Leave(seat)),
             players=[self._player_view(self.players[s.player], s) for s in state.seats],
             spots=spots,
             others=[
@@ -566,7 +563,7 @@ class Table:
         if shooter is not None and shooter != seat:
             return f"{self.players[shooter].name} has the dice."
         # Ask the engine, which is pure: try a roll and throw the result away.
-        return _refusal(self.state, engine.Roll(seat, 1, 1, self.state.roll_number))
+        return _refusal(self.rules, self.state, engine.Roll(seat, 1, 1, self.state.roll_number))
 
 
 class _StillBetting(Exception):
@@ -591,9 +588,9 @@ def _shape(type_: str, v: int, data: dict[str, engine.Json]) -> str:
     return engine.canonical_json({"type": type_, "v": v, "data": data})
 
 
-def _refusal(state: engine.TableState, action: engine.Action) -> str | None:
+def _refusal(rules: Rules, state: engine.TableState, action: engine.Action) -> str | None:
     try:
-        engine.apply(state, action)
+        rules.apply(state, action)
     except engine.Rejected as rejected:
         return rejected.reason
     return None
@@ -618,7 +615,10 @@ class Tables:
         idle_seconds: float = 12 * 60 * 60,
         clock: Clock = time.monotonic,
         store: EventStore | None = None,
+        rules: Rules | None = None,
     ) -> None:
+        self.rules = rules if rules is not None else from_environment()
+        """Chosen by `CRAPLESS_ENGINE` unless a caller names them. Fails here if it cannot."""
         self.store = OffloadedStore(store) if store is not None else None
         """Where rooms are kept. None: memory only."""
         self._opening: dict[str, tuple[asyncio.Lock, int]] = {}
@@ -705,12 +705,16 @@ class Tables:
 
     async def _create(self, code: str) -> Table:
         self._make_room()
+        room = secrets.token_urlsafe(16)
+        rules = self.rules.bind(room, self.counts)
         table = Table(
             code=code,
-            id=secrets.token_urlsafe(16),
+            id=room,
             clock=self.clock,
             last_seen=self.clock(),
             counts=self.counts,
+            state=rules.new_table(),
+            rules=rules,
             store=self.store,
         )
         if self.store is not None:
@@ -770,6 +774,7 @@ class Tables:
         if [e.seq for e in log] != list(range(1, len(log) + 1)):
             raise Unrestorable("gap in the log")
         # One action at a time: its events share a cause, and every logged action was accepted.
+        rules = self.rules.bind(room, self.counts)
         try:
             actions: list[engine.Action] = []
             last = None
@@ -781,7 +786,7 @@ class Tables:
                     actions.append(engine.action_from_json(body))
             settings = log[0].data["settings"]
             assert isinstance(settings, dict)
-            replayed = engine.replay(engine.settings_from_json(settings), actions)
+            replayed = rules.replay(engine.settings_from_json(settings), actions)
         except (engine.Diverged, ValueError, KeyError, AssertionError) as error:
             raise Unrestorable(f"replay: {error}") from error
         if [_shape(e.type, e.v, e.data) for e in replayed.events] != [
@@ -796,6 +801,7 @@ class Tables:
             last_seen=self.clock(),
             counts=self.counts,
             state=replayed.state,
+            rules=rules,
             store=store,
             seq=log[-1].seq,
         )

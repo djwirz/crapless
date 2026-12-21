@@ -44,9 +44,10 @@ jobs:
         env:
           CRAPLESS_CORE: core_reference
 
-  # The same suite through the native core from rules-core's release (ADR 0017): the wheel is
-  # pinned by hash in tests/core.lock, and the property file is included. Then a byte-for-byte
-  # comparison with the reference core on seeded random walks.
+  # The same suite through the native core from rules-core's release (ADR 0018). The wheel is
+  # pinned by URL and hash in uv.lock, so installing it is `uv sync --extra core` and uv checks
+  # the hash. Then the server itself on the core and in shadow, then a byte-for-byte comparison
+  # with the reference core on seeded random walks.
   core:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -58,11 +59,19 @@ jobs:
         with:
           version: "0.13.9"
           enable-cache: true
-      - run: uv sync --locked
-      - run: uv run --no-sync python scripts/install_core.py
+      # What Render's build does, and that the server's own start-up check accepts the wheel.
+      - run: uv sync --locked --no-dev --extra core
+      - run: uv run --no-sync python -c "from crapless.server.rules import from_environment as f; print(f({'CRAPLESS_ENGINE': 'core'}).mode)"
+      - run: uv sync --locked --extra core
       - run: uv run --no-sync pytest
         env:
           CRAPLESS_CORE: crapless_core
+      - run: uv run --no-sync pytest tests/test_server.py tests/test_durable.py tests/test_concurrency.py tests/test_engine_switch.py
+        env:
+          CRAPLESS_ENGINE: core
+      - run: uv run --no-sync pytest tests/test_server.py tests/test_durable.py tests/test_concurrency.py tests/test_engine_switch.py
+        env:
+          CRAPLESS_ENGINE: shadow
       - run: uv run --no-sync python scripts/differential.py
 
   web:

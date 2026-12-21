@@ -1,7 +1,7 @@
 # 17. Crapless tests against the native core from a pinned release wheel
 
 Date: 2026-12-21
-Status: Accepted. The crapless side of rules-core ADR 0003 and ADR 0006 (slice 5).
+Status: Accepted. The crapless side of rules-core ADR 0003 and ADR 0006 (slice 5). Superseded in part by ADR 0018: the pin and install now live in `uv.lock`, and `tests/core.lock` and `scripts/install_core.py` are gone. The rest stands.
 
 ## Context
 rules-core builds the Rust core as the Python module `crapless_core` and publishes wheels as GitHub Release assets. Crapless has to run its whole suite through it (`CRAPLESS_CORE=crapless_core`, ADR 0011) and compare it with the Python engine, without the server depending on it yet.

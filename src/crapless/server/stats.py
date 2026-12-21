@@ -9,10 +9,13 @@ LABELS = {
     "rejected": "Requests rejected",
     "disconnects": "Disconnects",
     "errors": "Errors",
+    "store_errors": "Store errors",
+    "core_differs": "Core differed from Python",
+    "core_errors": "Core failed where Python did not",
 }
 
 
-def page(stats: dict[str, int]) -> str:
+def page(stats: dict[str, int], engine: str = "python") -> str:
     minutes = stats["uptime_seconds"] // 60
     hours, minutes = divmod(minutes, 60)
     rows = "".join(
@@ -26,5 +29,6 @@ def page(stats: dict[str, int]) -> str:
         "th{text-align:left;font-weight:normal;padding:4px 24px 4px 0}td{text-align:right}</style>"
         "</head><body><h1>Crapless stats</h1>"
         f"<p>Since the server started, {hours} h {minutes} min ago.</p>"
+        f"<p>Rules: {engine}.</p>"
         f"<table>{rows}</table></body></html>"
     )

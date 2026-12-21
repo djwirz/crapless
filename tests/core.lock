@@ -1,7 +1,0 @@
-# The native rules core crapless is tested against (docs/adr/0017). To bump it: change the tag
-# and the three hashes together, copying them from the release's SHA256SUMS, in one reviewed diff.
-repo = djwirz/rules-core
-tag = v0.1.0
-9b3a3c827f661e3bc167eb911d1adc31f7dcd68b0942bf7a75d059328b193d4e  crapless_core-0.1.0-cp314-abi3-macosx_10_12_x86_64.whl
-e585b7298393d31acd4019f10b8f43271c9a80e322c285915c99d20ea6e9db7b  crapless_core-0.1.0-cp314-abi3-macosx_11_0_arm64.whl
-6b271ce8e23f0baa5c20ecd21003f39428a2ba87ef2d49743489427c105a77e3  crapless_core-0.1.0-cp314-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl

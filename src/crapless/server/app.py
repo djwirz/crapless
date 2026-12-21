@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
 from crapless.server import messages
+from crapless.server.logline import event, log
 from crapless.server.stats import page as stats_page
 from crapless.server.store import EventStore, SqliteStore
 from crapless.server.store_postgres import PostgresStore
@@ -25,8 +26,6 @@ from crapless.server.tables import (
     Table,
     TableFull,
     Tables,
-    event,
-    log,
     secure_dice,
 )
 
@@ -142,7 +141,7 @@ def create_app(
                     stats = registry.stats()
                     # Quiet while nobody is here, so an idle server says nothing.
                     if stats["players_connected"]:
-                        event("summary", **stats)
+                        event("summary", engine=registry.rules.mode, **stats)
             except Exception:
                 # Keep ticking: one bad table must not stop the dice moving at the others.
                 registry.counts["errors"] += 1
@@ -160,7 +159,7 @@ def create_app(
 
     @app.get("/stats", response_class=HTMLResponse)
     async def stats() -> str:
-        return stats_page(registry.stats())
+        return stats_page(registry.stats(), registry.rules.mode)
 
     @app.get("/healthz")
     def healthz() -> dict[str, str]:

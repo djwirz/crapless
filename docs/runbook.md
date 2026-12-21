@@ -37,5 +37,15 @@ On the live site only when `DATABASE_URL` is set on Render (ADR 0014). `DATABASE
 - **A frozen room** keeps its log and is never written to again; its link opens a new room.
 - **Clearing a room.** Delete the file, or its rows, while the server is stopped. There is no automatic deletion of old rooms yet.
 
+## Trying the native core (ADR 0018)
+The server can run on the Rust core, on Python, or on Python with the core checking its answers. Which is `CRAPLESS_ENGINE` in the service's environment on Render (declared in `render.yaml` with `sync: false`, so set it in the dashboard; unset means `python`). Changing it restarts the service.
+1. **`shadow`.** Python decides and players see only its answers. The core is asked the same questions. Play a table, then open `/stats`: **Rules** says `shadow`, and **Core differed from Python**, **Core failed where Python did not** and **Store errors** should all be 0. In the logs, search for `core_differs` and `core_error` (each has the table ref, the call, the action's type and how it differed, never a name) and for `engine_ready` at start-up (mode and the core's version).
+2. **`core`.** When shadow has stayed at 0 through a few real tables, set `core` and play on a phone. The same three numbers apply.
+3. **Back.** Set `CRAPLESS_ENGINE` to `python`, or delete it. Tables come back only if `DATABASE_URL` is set.
+- **The server will not start** if the value is not `python`, `core` or `shadow`, or if the core cannot be loaded or fails its start-up check. The log names the variable and why, and Render keeps the previous deploy. It never falls back to Python by itself.
+- **The build needs the wheel.** `render.yaml` builds with `--extra core`, which downloads the wheel from the rules-core GitHub Release named in `pyproject.toml` and checks its hash from `uv.lock`. If that download fails the deploy fails; the old deploy keeps serving.
+- **A new core:** change the tag in the three wheel URLs in `pyproject.toml`, run `uv lock`, check the three hashes in the diff against the release's `SHA256SUMS`, and let CI's `core` job pass.
+- Whether the live default should become `core` is Dan's call, in its own pull request.
+
 ## Privacy
 Logs hold seat numbers and table refs. They never hold names, seat tokens or table codes. `/stats` holds totals only. A store file, when one is used, holds seat numbers, dice, hashed codes and tokens, and display names in its `seats` table.

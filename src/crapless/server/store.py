@@ -10,10 +10,13 @@ The contract (`tests/test_store.py` runs it against every store):
 - At most one open room has a given code hash. A frozen room has none.
 """
 
+import asyncio
 import hashlib
 import json
 import sqlite3
 import threading
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Protocol
@@ -111,15 +114,26 @@ def _object(text: str) -> dict[str, Json]:
     return loaded
 
 
+def _locked[**P, T](method: Callable[P, T]) -> Callable[P, T]:
+    def wrapper(*args: P.args, **kwargs: P.kwargs) -> T:
+        self = args[0]
+        with self._lock:  # type: ignore[attr-defined]
+            return method(*args, **kwargs)
+
+    return wrapper
+
+
 class MemoryStore:
     """For tests, and a reference for the contract."""
 
     def __init__(self) -> None:
+        self._lock = threading.RLock()  # Calls come from the store's thread pool.
         self._rooms: dict[str, Room] = {}
         self._codes: dict[str, str] = {}
         self._log: dict[str, list[Stored]] = {}
         self._seats: dict[str, dict[str, SeatRecord]] = {}
 
+    @_locked
     def create_room(self, room: str, code_hash: str, entries: list[Entry]) -> None:
         if room in self._rooms or code_hash in self._codes:
             raise Conflict("room or code already used")
@@ -127,13 +141,18 @@ class MemoryStore:
         self._codes[code_hash] = room
         self._log[room] = []
         self._seats[room] = {}
-        self.append(room, 0, entries)
+        self._add(room, 0, entries)
 
+    @_locked
     def find_room(self, code_hash: str) -> Room | None:
         room = self._codes.get(code_hash)
         return self._rooms[room] if room else None
 
+    @_locked
     def append(self, room: str, expected_seq: int, entries: list[Entry]) -> None:
+        self._add(room, expected_seq, entries)
+
+    def _add(self, room: str, expected_seq: int, entries: list[Entry]) -> None:
         log = self._log.get(room)
         if log is None:
             raise StoreError("no such room")
@@ -145,9 +164,11 @@ class MemoryStore:
             for i, e in enumerate(entries)
         )
 
+    @_locked
     def read(self, room: str, after_seq: int) -> list[Stored]:
         return [e for e in self._log.get(room, []) if e.seq > after_seq]
 
+    @_locked
     def freeze(self, room: str, reason: str) -> None:
         found = self._rooms.get(room)
         if found is None:
@@ -155,14 +176,17 @@ class MemoryStore:
         self._rooms[room] = Room(room, found.created_at, reason)
         self._codes = {h: r for h, r in self._codes.items() if r != room}
 
+    @_locked
     def put_seat(self, room: str, record: SeatRecord) -> None:
         if room not in self._rooms:
             raise StoreError("no such room")
         self._seats[room][record.seat] = record
 
+    @_locked
     def drop_seat(self, room: str, seat: str) -> None:
         self._seats.get(room, {}).pop(seat, None)
 
+    @_locked
     def seats(self, room: str) -> list[SeatRecord]:
         return list(self._seats.get(room, {}).values())
 
@@ -336,3 +360,45 @@ class SqliteStore:
             except sqlite3.Error as error:
                 raise StoreError(str(error)) from error
         return [SeatRecord(*row) for row in rows]
+
+
+class OffloadedStore:
+    """A store whose calls run on a few threads, so a slow one does not hold up the server.
+
+    The wrapped store must be safe to call from several threads. Writes to one room are in order
+    because the table holds its lock across each call (ADR 0015); different rooms go in parallel.
+    """
+
+    def __init__(self, store: EventStore, workers: int = 4) -> None:
+        self.store = store
+        self._pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="store")
+
+    def close(self) -> None:
+        self._pool.shutdown(wait=True)
+
+    async def _call[T](self, work: Callable[[], T]) -> T:
+        return await asyncio.get_running_loop().run_in_executor(self._pool, work)
+
+    async def create_room(self, room: str, code_hash: str, entries: list[Entry]) -> None:
+        await self._call(lambda: self.store.create_room(room, code_hash, entries))
+
+    async def find_room(self, code_hash: str) -> Room | None:
+        return await self._call(lambda: self.store.find_room(code_hash))
+
+    async def append(self, room: str, expected_seq: int, entries: list[Entry]) -> None:
+        await self._call(lambda: self.store.append(room, expected_seq, entries))
+
+    async def read(self, room: str, after_seq: int) -> list[Stored]:
+        return await self._call(lambda: self.store.read(room, after_seq))
+
+    async def freeze(self, room: str, reason: str) -> None:
+        await self._call(lambda: self.store.freeze(room, reason))
+
+    async def put_seat(self, room: str, record: SeatRecord) -> None:
+        await self._call(lambda: self.store.put_seat(room, record))
+
+    async def drop_seat(self, room: str, seat: str) -> None:
+        await self._call(lambda: self.store.drop_seat(room, seat))
+
+    async def seats(self, room: str) -> list[SeatRecord]:
+        return await self._call(lambda: self.store.seats(room))

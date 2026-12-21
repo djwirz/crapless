@@ -26,7 +26,7 @@ Check `settlements` against the rules in [spec §4](spec.md#4-rules-v1). Earlier
 - The first visit after about fifteen quiet minutes takes about a minute while the server wakes.
 
 ## Releasing
-Merging to `main` deploys once CI passes. A deploy restarts the server. With `DATABASE_URL` set, tables are rebuilt from Neon when their links are next opened; without it, every table starts over.
+Merging to `main` deploys once CI passes. Store writes run on four threads; one table's writes go one at a time. A deploy restarts the server. With `DATABASE_URL` set, tables are rebuilt from Neon when their links are next opened; without it, every table starts over.
 
 When Render reports a successful deploy to GitHub, the **Smoke check** workflow asks the live site for `/healthz` and the page, waiting through a cold start and retrying once. It shows that the site answers, not which commit is serving. It can also be run by hand from the Actions tab.
 

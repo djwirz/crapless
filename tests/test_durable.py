@@ -4,6 +4,7 @@ Nothing here opens a socket. `Tables` and `Table.handle` are driven directly wit
 clock the test controls, and a "restart" is a new `Tables` on the same store.
 """
 
+import asyncio
 import json
 import os
 import secrets
@@ -26,6 +27,7 @@ from crapless.server.store import (
     Entry,
     EventStore,
     MemoryStore,
+    OffloadedStore,
     SeatRecord,
     SqliteStore,
     StoreError,
@@ -73,13 +75,13 @@ def ask(table: Table, player: Player, dice: Dice, message: str, **fields: Any) -
         fields.setdefault("roll", table.state.roll_number)
     request = messages.client_message.validate_json(json.dumps({"type": message, **fields}))
     assert not isinstance(request, messages.Hello)
-    return table.handle(player, request, dice)
+    return asyncio.run(table.handle(player, request, dice))
 
 
 def sit(
     tables: Tables, name: str, token: str | None = None, code: str = CODE
 ) -> tuple[Table, Player, str | None]:
-    table, player, notice = tables.sit(code, token, name)
+    table, player, notice = asyncio.run(tables.sit(code, token, name))
     table.connect(player, object())
     return table, player, notice
 
@@ -203,8 +205,8 @@ def test_postgres_opens_a_new_connection_when_neon_has_closed_the_old_one() -> N
     postgres = PostgresStore(POSTGRES, schema=f"test_{secrets.token_hex(6)}")
     try:
         postgres.create_room("r1", digest("code"), [entry("table_opened")])
-        assert postgres._conn is not None
-        postgres._conn.close()  # What an idle Neon compute does to a connection.
+        assert postgres._local.conn is not None
+        postgres._local.conn.close()  # What an idle Neon compute does to a connection.
         assert [e.seq for e in postgres.read("r1", 0)] == [1]
         mine = [entry(seat="p1")]
         postgres.append("r1", 1, mine)
@@ -241,10 +243,12 @@ class World:
         self.tables = Tables(clock=self.clock, store=self.store)
 
     def restart(self) -> None:
+        self.tables.close()
         self.store.close()
         self.open()
 
     def close(self) -> None:
+        self.tables.close()
         for store in self.stores:
             store.close()  # Closing twice is harmless.
         if self.postgres:
@@ -382,10 +386,12 @@ def test_dice_passed_after_an_absence_are_kept_and_say_who_did_it(world: World) 
     world.clock.now += SHOOTER_AWAY + 1
     again.disconnect(ana2, again.players["p1"].connection or object())  # Ana drops again.
     again.connect(bo2, object())
-    assert again.tick() is False  # Ana was never marked away: she has not yet been seen.
+    assert (
+        asyncio.run(again.tick()) is False
+    )  # Ana was never marked away: she has not yet been seen.
     ana2.away_since = world.clock.now - SHOOTER_AWAY - 1
     ana2.connection = None
-    assert again.tick() is True
+    assert asyncio.run(again.tick()) is True
     assert again.state.shooter == "p2"
     last = [e for e in world.store.read(again.id, 0) if e.type == "crapless.shooter_changed"][-1]
     assert last.cause["origin"] == "server"
@@ -399,7 +405,7 @@ def test_a_seat_left_a_long_time_is_given_up_and_logged_as_the_server(world: Wor
     table, ana, _ = world.sit("Ana")
     table.disconnect(ana, ana.connection or object())
     world.clock.now += 10_000
-    table.tick()
+    asyncio.run(table.tick())
     assert not table.players
     assert world.store.seats(table.id) == []
     left = [e for e in world.store.read(table.id, 0) if e.type == "crapless.seat_left"]
@@ -502,7 +508,7 @@ def test_a_join_that_cannot_be_kept_is_refused_with_busy() -> None:
     sit(tables, "Ana")
     flaky.fail_from = flaky.appends + 1
     with pytest.raises(Busy):
-        tables.sit(CODE, None, "Bo")
+        asyncio.run(tables.sit(CODE, None, "Bo"))
     table = next(iter(tables))
     assert [p.seat for p in table.players.values()] == ["p1"]
     assert [s.player for s in table.state.seats] == ["p1"]
@@ -515,7 +521,7 @@ def test_a_store_that_is_down_when_a_table_is_opened_gives_busy() -> None:
 
     tables = Tables(clock=Clock(), store=Down())
     with pytest.raises(Busy):
-        tables.sit(None, None, "Ana")
+        asyncio.run(tables.sit(None, None, "Ana"))
     assert len(tables) == 0
 
 
@@ -603,7 +609,7 @@ def test_a_store_that_is_down_on_restore_gives_busy_and_freezes_nothing(world: W
     world.restart()
     world.store.close()  # Every call now fails.
     with pytest.raises(Busy):
-        world.tables.sit(table.code, None, "Ana")
+        asyncio.run(world.tables.sit(table.code, None, "Ana"))
     assert world.tables.counts["frozen"] == 0
     world.open()
     again, _, _ = world.sit("Ana", None)
@@ -626,14 +632,14 @@ def test_golden_scenarios_rebuild_to_the_traces_final_state(path: Path, world: W
         clock=world.clock,
         last_seen=0,
         state=engine.new_table(cfg),
-        store=world.store,
+        store=OffloadedStore(world.store),
         seq=1,
     )
     world.store.create_room("golden", digest(CODE), [opening(cfg)])
     for step in trace["steps"]:
         action = engine.action_from_json(step["action"])
         try:
-            table._apply(action)
+            asyncio.run(table._apply(action))
         except engine.Rejected:
             assert step["result"] == "rejected"
             continue
@@ -643,7 +649,8 @@ def test_golden_scenarios_rebuild_to_the_traces_final_state(path: Path, world: W
         if isinstance(action, engine.Leave):
             world.store.drop_seat("golden", action.player)
     world.restart()
-    rebuilt = world.tables._rebuild(world.store, "golden", CODE)
+    assert world.tables.store is not None
+    rebuilt = asyncio.run(world.tables._rebuild(world.tables.store, "golden", CODE))
     expected = trace["steps"][-1]["state"]
     got = engine.state_to_json(rebuilt.state)
     assert {k: v for k, v in got.items() if k != "settings"} == expected
@@ -800,7 +807,8 @@ class Restarting(RuleBasedStateMachine):
     def leave(self, name: str) -> None:
         if (player := self.player(name)) is not None:
             self.world.ask(self.current(), player, "leave")
-            del self.tokens[name]
+            if player.seat not in self.current().players:  # A locked bet refuses a leave.
+                del self.tokens[name]
 
     @rule()
     def restart(self) -> None:
@@ -815,7 +823,8 @@ class Restarting(RuleBasedStateMachine):
         if reached is None:
             # Everyone had left: the room is still there, and the next join finds it.
             reached, _, _ = self.world.sit("Zed", None)
-            self.tokens["Zed"] = next(iter(reached.players.values())).token
+            zed = next(p for p in reached.players.values() if p.name == "Zed")
+            self.tokens["Zed"] = zed.token
             self.seen_seq = 0
             self.issued = self.house = 0
             self.table = reached

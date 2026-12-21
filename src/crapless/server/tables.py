@@ -1,24 +1,30 @@
-"""Tables held in memory (ADR 0002, ADR 0009): up to eight seats, joined by a link.
+"""Tables held in memory, and kept in a store if there is one (ADR 0002, ADR 0012, ADR 0015).
 
-Nothing here awaits, so a table does one thing at a time. Whoever calls sends each connected
-player their view afterwards.
+Up to eight seats, joined by a link. A table does one thing at a time: whatever may change it
+takes the table's lock and runs to the end, even if the caller goes away, because a write that
+landed must also be kept in memory. Whoever calls sends each connected player their view
+afterwards.
 """
 
+import asyncio
 import json
 import logging
 import re
 import secrets
 import time
 from collections import Counter, OrderedDict
-from collections.abc import Callable, Iterator
-from contextlib import suppress
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
+from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict, dataclass, field
+from functools import partial
+from typing import Any
 
 from crapless import engine
 from crapless.server import messages
 from crapless.server.store import (
     Entry,
     EventStore,
+    OffloadedStore,
     SeatRecord,
     StoreError,
     digest,
@@ -35,6 +41,9 @@ SHOOTER_AWAY = 30.0
 """How long the dice wait for a shooter who has gone."""
 SEAT_HELD = 600.0
 """How long a seat is kept for a player who has gone."""
+
+_running: set[asyncio.Task[Any]] = set()
+"""Work that must finish even if whoever asked for it is gone. Held here so it is not collected."""
 
 Dice = Callable[[], tuple[int, int]]
 Clock = Callable[[], float]
@@ -135,21 +144,39 @@ class Table:
     seats_given: int = 0
     news: str | None = None
     """An announcement waiting for the next broadcast."""
-    store: EventStore | None = None
+    store: OffloadedStore | None = None
     seq: int = 0
     """The last sequence number written for this room."""
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+
+    async def exclusive[T](self, work: Callable[[], Awaitable[T]]) -> T:
+        """Run `work` with the table to itself, and to the end even if the caller is cancelled.
+
+        A cancelled caller must not leave a write in the log that the table never kept, nor
+        free the lock while it is still in flight.
+        """
+
+        async def run() -> T:
+            async with self.lock:
+                return await work()
+
+        task = asyncio.ensure_future(run())
+        _running.add(task)
+        task.add_done_callback(_running.discard)
+        task.add_done_callback(lambda t: t.cancelled() or t.exception())  # Seen, if no one is.
+        return await asyncio.shield(task)
 
     # Seats
 
-    def join(self, name: str) -> Player:
+    async def join(self, name: str) -> Player:
         if len(self.players) >= SEATS:
             raise TableFull
         seat = f"p{self.seats_given + 1}"
         color = min(set(range(SEATS)) - {p.color for p in self.players.values()})
         player = Player(seat, name.strip(), secrets.token_urlsafe(32), color)
         # The record goes first: if the join then fails, a record nobody uses is all that is left.
-        self._record(player)
-        self._apply(engine.Join(seat))
+        await self._record(player)
+        await self._apply(engine.Join(seat))
         self.seats_given += 1
         self.players[seat] = player
         self.counts["joined"] += 1
@@ -167,36 +194,36 @@ class Table:
             found.token = token
         return found
 
-    def _record(self, player: Player) -> None:
+    async def _record(self, player: Player) -> None:
         """Keep the part of a seat that is not an event: name, colour, hashed token."""
         if self.store is None:
             return
         try:
-            self.store.put_seat(
+            await self.store.put_seat(
                 self.id, SeatRecord(player.seat, player.name, player.color, player.token_hash)
             )
         except StoreError as error:
             self._failed(error)
 
-    def rename(self, player: Player, name: str) -> None:
+    async def rename(self, player: Player, name: str) -> None:
         name = name.strip()
         if name != player.name:
             player.name = name
             # Shown for now. If the store fails, the next time the name is told, it is kept.
             with suppress(NotSaved):
-                self._record(player)
+                await self._record(player)
 
     def _failed(self, error: Exception) -> NotSaved:
         self.counts["store_errors"] += 1
         event("store_error", table=self.id, why=type(error).__name__)
         raise NotSaved from error
 
-    def _forget(self, seat: str) -> None:
+    async def _forget(self, seat: str) -> None:
         """The seat has left the log. Its record goes after, so none is ever missing."""
         if self.store is None:
             return
         try:
-            self.store.drop_seat(self.id, seat)
+            await self.store.drop_seat(self.id, seat)
         except StoreError:
             self.counts["store_errors"] += 1  # An orphan record does no harm.
 
@@ -219,24 +246,27 @@ class Table:
         """Nobody is connected."""
         return all(p.connection is None for p in self.players.values())
 
-    def tick(self) -> bool:
+    async def tick(self) -> bool:
         """Act on players who have gone. True if the table changed."""
+        return await self.exclusive(self._tick)
+
+    async def _tick(self) -> bool:
         now = self.clock()
         changed = False
         for player in list(self.players.values()):
             if player.away_since is None or now - player.away_since < SEAT_HELD:
                 continue
             try:
-                self._apply(engine.Leave(player.seat), origin="server")
+                await self._apply(engine.Leave(player.seat), origin="server")
             except engine.Rejected, NotSaved:
                 continue  # A bet is still to be decided, or the store failed. Try again later.
-            self._forget(player.seat)
+            await self._forget(player.seat)
             del self.players[player.seat]
             event("seat_released", table=self.id, seat=player.seat)
             changed = True
-        return self._move_dice(now) or changed
+        return await self._move_dice(now) or changed
 
-    def _move_dice(self, now: float) -> bool:
+    async def _move_dice(self, now: float) -> bool:
         shooter = self.players.get(self.state.shooter or "")
         if shooter is None or shooter.away_since is None:
             return False
@@ -245,7 +275,9 @@ class Table:
         # Pass to the left until the dice reach someone who is here.
         try:
             while (holder := self.players[self.state.shooter or ""]).connection is None:
-                self._apply(engine.PassDice(holder.seat, self.state.roll_number), origin="server")
+                await self._apply(
+                    engine.PassDice(holder.seat, self.state.roll_number), origin="server"
+                )
         except NotSaved:
             return True  # Some passes may have been kept. Try the rest on the next tick.
         event("dice_moved_on", table=self.id, seat=self.state.shooter)
@@ -253,10 +285,15 @@ class Table:
 
     # Requests
 
-    def handle(
+    async def handle(
         self, player: Player, message: messages.Request, dice: Dice
     ) -> messages.Refused | None:
         """Apply one request. None means it was accepted, or had already been dealt with."""
+        return await self.exclusive(lambda: self._handle(player, message, dice))
+
+    async def _handle(
+        self, player: Player, message: messages.Request, dice: Dice
+    ) -> messages.Refused | None:
         # A message sent twice changes nothing (spec §5, ADR 0007).
         if message.id in player.seen:
             return None
@@ -271,35 +308,35 @@ class Table:
             match message:
                 case messages.PlaceBet():
                     bet = _bet(message.spot)
-                    self._apply(
+                    await self._apply(
                         engine.SetBet(seat, bet, message.amount, message.roll), request=message.id
                     )
                     spot = message.spot.model_dump(mode="json")
                     event("bet", **where, spot=spot, amount=message.amount)
                 case messages.Working():
-                    self._apply(
+                    await self._apply(
                         engine.SetWorking(seat, message.number, message.working, message.roll),
                         request=message.id,
                     )
                     event("working", **where, number=message.number, working=message.working)
                 case messages.RollDice():
-                    self._roll(player, message.roll, dice, message.id)
+                    await self._roll(player, message.roll, dice, message.id)
                 case messages.Pedantic():
-                    self._apply(engine.SetPedantic(seat, message.on), request=message.id)
+                    await self._apply(engine.SetPedantic(seat, message.on), request=message.id)
                     # Said once, and only if something changed. The name is never logged.
                     if self.state != before:
                         word = "enabled" if message.on else "disabled"
                         self.news = f"Pedantic mode {word} for {player.name}"
                         event("pedantic", **where, on=message.on)
                 case messages.Refill():
-                    self._apply(engine.Refill(seat), request=message.id)
+                    await self._apply(engine.Refill(seat), request=message.id)
                     event("refill", **where)
                 case messages.PassDice():
-                    self._apply(engine.PassDice(seat, message.roll), request=message.id)
+                    await self._apply(engine.PassDice(seat, message.roll), request=message.id)
                     event("passed", **where)
                 case messages.Leave():
-                    self._apply(engine.Leave(seat), request=message.id)
-                    self._forget(seat)
+                    await self._apply(engine.Leave(seat), request=message.id)
+                    await self._forget(seat)
                     del self.players[seat]
                     event("left", **where)
         except engine.Rejected as rejected:
@@ -331,7 +368,7 @@ class Table:
             self.bet_at[seat] = self.clock()
         return None
 
-    def _apply(
+    async def _apply(
         self, action: engine.Action, *, origin: str = "seat", request: str | None = None
     ) -> engine.Result:
         """The one place a table changes. Decide, write the log, and only then keep the result."""
@@ -339,11 +376,11 @@ class Table:
         if self.store is not None:
             events = engine.derive_events(self.state, action, result)
             if events:
-                self._write(action, events, origin, request)
+                await self._write(action, events, origin, request)
         self.state = result.state
         return result
 
-    def _write(
+    async def _write(
         self,
         action: engine.Action,
         events: tuple[engine.Event, ...],
@@ -363,7 +400,7 @@ class Table:
         }
         entries = [Entry(secrets.token_urlsafe(12), e.type, e.v, cause, e.data) for e in events]
         try:
-            self.store.append(self.id, self.seq, entries)
+            await self.store.append(self.id, self.seq, entries)
         except StoreError as error:
             self._failed(error)
         self.seq += len(entries)
@@ -377,7 +414,7 @@ class Table:
         others = [at for seat, at in self.bet_at.items() if seat != self.state.shooter]
         return max(0.0, max(others) + BET_PAUSE - self.clock()) if others else 0.0
 
-    def _roll(self, player: Player, roll_number: int, dice: Dice, request: str) -> None:
+    async def _roll(self, player: Player, roll_number: int, dice: Dice, request: str) -> None:
         before = self.state
         action_for = player.seat
         # Refuse for the usual reasons first, and only then for the pause.
@@ -385,7 +422,9 @@ class Table:
         if self.pause_left() > 0:
             raise _StillBetting
         die1, die2 = dice()
-        result = self._apply(engine.Roll(action_for, die1, die2, roll_number), request=request)
+        result = await self._apply(
+            engine.Roll(action_for, die1, die2, roll_number), request=request
+        )
         self.dice = die1, die2
         self.bet_at.clear()
         self.counts["rolls"] += 1
@@ -580,8 +619,11 @@ class Tables:
         clock: Clock = time.monotonic,
         store: EventStore | None = None,
     ) -> None:
-        self.store = store
-        """Where rooms are kept. None: memory only, as deployed (ADR 0009)."""
+        self.store = OffloadedStore(store) if store is not None else None
+        """Where rooms are kept. None: memory only."""
+        self._opening: dict[str, tuple[asyncio.Lock, int]] = {}
+        """A lock for each code being found, restored or made, so a code gets one table. The
+        number beside it counts those holding or waiting for it."""
         self.limit = limit
         self.idle_seconds = idle_seconds
         self.clock = clock
@@ -597,36 +639,71 @@ class Tables:
     def __iter__(self) -> Iterator[Table]:
         return iter(list(self._by_code.values()))
 
-    def sit(
+    def close(self) -> None:
+        if self.store is not None:
+            self.store.close()
+
+    async def sit(
         self, code: str | None, token: str | None, name: str
     ) -> tuple[Table, Player, str | None]:
         """Find or make the table and the seat. Returns a notice for the player, if any."""
-        table = self._by_code.get(code) if code else None
-        notice = None
-        if table is None and code and self.store is not None:
-            table, notice = self._restore(code)
-        if table is not None:
-            table.last_seen = self.clock()
-            player = table.by_token(token) if token else None
-            if player is not None:
-                table.rename(player, name)
-                return table, player, None
-        if not self.joins.allow():
-            raise Busy
-        if table is None:
-            # A link to a table that is gone starts it again under the same code, so everyone
-            # who has the link still meets.
-            if token and notice is None:
-                notice = "The server restarted, so the table has started over."
-            table = self._create(code or secrets.token_urlsafe(12))
-        elif token:
-            notice = "Your old seat was given up while you were away."
+        code = code or secrets.token_urlsafe(12)
+        for _ in range(3):
+            async with self._opening_lock(code):
+                table = self._by_code.get(code)
+                notice = None
+                if table is None and self.store is not None:
+                    table, notice = await self._restore(code)
+                known = bool(table and token and table.by_token(token))
+                if table is not None:
+                    table.last_seen = self.clock()
+                if not known:
+                    if not self.joins.allow():
+                        raise Busy
+                    if table is None:
+                        # A link to a table that is gone starts it again under the same code, so
+                        # everyone who has the link still meets.
+                        if token and notice is None:
+                            notice = "The server restarted, so the table has started over."
+                        table = await self._create(code)
+                    elif token:
+                        notice = "Your old seat was given up while you were away."
+            assert table is not None
+            seated = await table.exclusive(partial(self._seat, table, token, name, notice))
+            if seated is not None:
+                return seated
+        raise Busy
+
+    @asynccontextmanager
+    async def _opening_lock(self, code: str) -> AsyncIterator[None]:
+        lock, users = self._opening.get(code, (asyncio.Lock(), 0))
+        self._opening[code] = lock, users + 1
         try:
-            return table, table.join(name), notice
+            async with lock:
+                yield
+        finally:
+            lock, users = self._opening[code]
+            if users == 1:
+                del self._opening[code]
+            else:
+                self._opening[code] = lock, users - 1
+
+    async def _seat(
+        self, table: Table, token: str | None, name: str, notice: str | None
+    ) -> tuple[Table, Player, str | None] | None:
+        """With the table to ourselves: take the seat. None if the table was dropped meanwhile."""
+        if self._by_code.get(table.code) is not table:
+            return None
+        player = table.by_token(token) if token else None
+        if player is not None:
+            await table.rename(player, name)
+            return table, player, None
+        try:
+            return table, await table.join(name), notice
         except NotSaved:
             raise Busy from None
 
-    def _create(self, code: str) -> Table:
+    async def _create(self, code: str) -> Table:
         self._make_room()
         table = Table(
             code=code,
@@ -639,7 +716,7 @@ class Tables:
         if self.store is not None:
             first = opening(table.state.settings)
             try:
-                self.store.create_room(table.id, digest(code), [first])
+                await self.store.create_room(table.id, digest(code), [first])
             except StoreError as error:
                 self.counts["store_errors"] += 1
                 event("store_error", table=table.id, why=type(error).__name__)
@@ -650,12 +727,12 @@ class Tables:
         event("table_created", table=table.id, tables=len(self))
         return table
 
-    def _restore(self, code: str) -> tuple[Table | None, str | None]:
+    async def _restore(self, code: str) -> tuple[Table | None, str | None]:
         """Rebuild a table from the log. A room that cannot be is frozen and starts again."""
         store = self.store
         assert store is not None
         try:
-            found = store.find_room(digest(code))
+            found = await store.find_room(digest(code))
         except StoreError as error:
             raise self._unreachable(error) from error
         if found is None:
@@ -663,12 +740,12 @@ class Tables:
         room = found.room
         self._make_room()
         try:
-            table = self._rebuild(store, room, code)
+            table = await self._rebuild(store, room, code)
         except StoreError as error:
             raise self._unreachable(error) from error
         except Unrestorable as why:
             try:
-                store.freeze(room, str(why))
+                await store.freeze(room, str(why))
             except StoreError as error:
                 raise self._unreachable(error) from error
             self.counts["frozen"] += 1
@@ -684,8 +761,8 @@ class Tables:
         event("store_error", why=type(error).__name__)
         return Busy()
 
-    def _rebuild(self, store: EventStore, room: str, code: str) -> Table:
-        log = store.read(room, 0)
+    async def _rebuild(self, store: OffloadedStore, room: str, code: str) -> Table:
+        log = await store.read(room, 0)
         if not log or log[0].type != "crapless.table_opened":
             raise Unrestorable("no table_opened")
         if log[0].data.get("rules_version") != engine.RULES_VERSION:
@@ -722,7 +799,7 @@ class Tables:
             store=store,
             seq=log[-1].seq,
         )
-        records = {r.seat: r for r in store.seats(room)}
+        records = {r.seat: r for r in await store.seats(room)}
         for seat in replayed.state.seats:
             record = records.get(seat.player)
             if record is None:
@@ -759,12 +836,18 @@ class Tables:
             **{name: self.counts[name] for name in COUNTED},
         }
 
-    def tick(self) -> list[Table]:
+    async def tick(self) -> list[Table]:
         """Let every table act on absent players. Returns those that changed."""
-        changed = [table for table in self if table.tick()]
+        tables = list(self)
+        results = await asyncio.gather(*(t.tick() for t in tables), return_exceptions=True)
+        changed = [t for t, r in zip(tables, results, strict=True) if r is True]
         for table in changed:
-            if not table.players:
+            # Not while something else holds it: a seat may be about to be taken.
+            if not table.players and not table.lock.locked():
                 self._drop(table)
+        for result in results:
+            if isinstance(result, BaseException):
+                raise result  # After every table has had its turn.
         return changed
 
     def _drop(self, table: Table) -> None:
@@ -774,7 +857,9 @@ class Tables:
     def _make_room(self) -> None:
         """Drop tables nobody has used for a long time, and if full, the longest unused."""
         now = self.clock()
-        unused = sorted((t for t in self if t.empty_handed), key=lambda t: t.last_seen)
+        unused = sorted(
+            (t for t in self if t.empty_handed and not t.lock.locked()), key=lambda t: t.last_seen
+        )
         for table in unused:
             if now - table.last_seen < self.idle_seconds and len(self) < self.limit:
                 break

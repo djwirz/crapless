@@ -72,7 +72,11 @@ def main() -> int:
     deploys = [d["deploy"] for d in get(f"{API}/services/{service}/deploys?limit=3", key)]
     latest = deploys[0]
     since = datetime.now(UTC) - timedelta(hours=HOURS)
-    lines = {w: trouble_count(key, info["ownerId"], service, since, w) for w in TROUBLE}
+    # The quotes matter: the five-minute `summary` line holds fields called core_diffs, core_errors
+    # and store_errors, which a bare search for core_diff would count as trouble.
+    lines = {
+        w: trouble_count(key, info["ownerId"], service, since, f'"event":"{w}"') for w in TROUBLE
+    }
     # A line the workflow's own wake-up request writes. If this is 0 the log search is not seeing
     # the logs, and a row of zeros above means nothing. Reported, not failed: logs can lag.
     canary = trouble_count(key, info["ownerId"], service, since, "healthz")

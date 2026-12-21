@@ -14,7 +14,7 @@ Crapless craps has few places to play it, and fewer to play it with particular p
 - **A pure rules engine** ([ADR 0007](adr/0007-rules-engine-interface.md)): table state and an action go in, new state and settlements come out. No randomness or I/O inside, so every case can be driven by a test.
 - **Whole chips, never rounded** ([ADR 0006](adr/0006-whole-number-chips.md)).
 - **Whole snapshots over one WebSocket** ([ADR 0008](adr/0008-protocol.md)). Reconnecting is the same as connecting. The server says what may be bet, so the page holds no rules.
-- **Free hosting, nothing saved** ([ADR 0009](adr/0009-render-free-memory-only.md)). A restart resets the tables. Behind that, built but switched off on the live site, is a log of every accepted action with replay after a restart ([ADR 0011](adr/0011-events-for-crapless.md), [ADR 0012](adr/0012-event-store.md)): the game does not need it, and Dan chose it as portfolio work.
+- **Free hosting** ([ADR 0014](adr/0014-hosted-store-on.md), which replaced [ADR 0009](adr/0009-render-free-memory-only.md)). Tables are kept in Neon when `DATABASE_URL` is set on Render and otherwise reset on a restart. Behind that is a log of every accepted action with replay after a restart ([ADR 0011](adr/0011-events-for-crapless.md), [ADR 0012](adr/0012-event-store.md)): the game does not need it, and Dan chose it as portfolio work.
 - **Play money only** ([ADR 0003](adr/0003-play-money-only.md)).
 
 ## The evidence

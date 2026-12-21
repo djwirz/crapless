@@ -1,7 +1,7 @@
 # 9. Host on Render's free tier, with tables in memory only
 
 Date: 2026-11-26
-Status: Accepted
+Status: Accepted. Superseded by [ADR 0014](0014-hosted-store-on.md), which keeps tables in Neon when `DATABASE_URL` is set. Memory only remains the fallback.
 
 ## Context
 Spec §11 asked for a host (Q6) and what survives a restart (Q3). One small instance with WebSockets is needed, at no cost.

@@ -124,7 +124,7 @@ export function Felt({ table: newest, live, busy: waiting, refusal, announcement
           {line}
         </text>
         <text x={180} y={337} className="fine">
-          Play money only. Tables start over when the server sleeps.
+          Play money only. Tables can start over.
         </text>
       </g>
 

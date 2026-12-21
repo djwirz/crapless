@@ -11,6 +11,9 @@ services:
     startCommand: uv run --no-sync uvicorn crapless.server.app:create_app --factory --host 0.0.0.0 --port $PORT --ws-max-size 4096
     healthCheckPath: /healthz
     envVars:
+      # CRAPLESS_ENGINE is not set here: the default is the Python engine (ADR 0018). To trial the
+      # native core set it in Render's dashboard to `shadow` (Python answers, the core is checked
+      # beside it) and later `core`; to go back, set `python` or remove it.
       - key: DATABASE_URL
         sync: false # The pooled Neon connection string. Set in Render's dashboard, never in the repo.
       - key: NODE_VERSION

@@ -25,6 +25,13 @@ Check `settlements` against the rules in [spec §4](spec.md#4-rules-v1). Earlier
 - A `summary` line with the same totals is logged every five minutes while anyone is connected.
 - The first visit after about fifteen quiet minutes takes about a minute while the server wakes.
 
+## Which engine (ADR 0018)
+`CRAPLESS_ENGINE` in Render's dashboard: unset or `python` (the Python engine), `shadow` (Python answers; the native core is checked against it on every call), `core` (the core answers). Changing it restarts the service. A bad value, or a core that will not import or answer on this platform, stops the server starting, and Render keeps the old instance.
+- `/stats.json` holds the same totals as `/stats`. `core_diffs` is calls where the core's text was not the Python engine's, `core_errors` is calls where it raised.
+- In the logs search `core_diff` and `core_error`: each line has the table ref (when there is one), which call (`where`) and which part differed (`what`: `state`, `events`, `code`, `reason`, `options`). Never a state, a name or a code. Any `core_diff` is a bug in the port, or an ADR: the Python engine is right until it is deleted.
+- Counts reset at every restart or sleep, and the Smoke check runs just after a deploy, so it cannot show a week's history. The five-minute `summary` line carries the counts while anyone is connected; read those and the `core_diff` lines over the trial.
+- To go back: set `CRAPLESS_ENGINE=python`.
+
 ## Releasing
 Merging to `main` deploys once CI passes. Store writes run on four threads; one table's writes go one at a time. A deploy restarts the server. With `DATABASE_URL` set, tables are rebuilt from Neon when their links are next opened; without it, every table starts over.
 

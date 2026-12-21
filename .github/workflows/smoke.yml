@@ -29,3 +29,10 @@ jobs:
         run: |
           page=$($CURL "$SITE/")
           grep -qi '<div id="root">' <<<"$page"
+      - name: No store errors or core differences yet
+        # Counts are since this instance started, so right after a deploy this shows only that the
+        # new instance is not failing at once. The record over days is in Render's logs (runbook).
+        run: |
+          stats=$($CURL "$SITE/stats.json")
+          echo "$stats"
+          python3 -c 'import json,sys; s=json.loads(sys.argv[1]); bad={k:s[k] for k in ("store_errors","core_diffs","core_errors") if s[k]}; sys.exit(f"nonzero: {bad}" if bad else 0)' "$stats"

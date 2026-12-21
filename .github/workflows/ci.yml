@@ -64,6 +64,13 @@ jobs:
         env:
           CRAPLESS_CORE: crapless_core
       - run: uv run --no-sync python scripts/differential.py
+      # The server itself on each engine it can run on (ADR 0018).
+      - run: uv run --no-sync pytest tests/test_server.py tests/test_durable.py tests/test_concurrency.py
+        env:
+          CRAPLESS_ENGINE: shadow
+      - run: uv run --no-sync pytest tests/test_server.py tests/test_durable.py tests/test_concurrency.py
+        env:
+          CRAPLESS_ENGINE: core
 
   web:
     runs-on: ubuntu-latest

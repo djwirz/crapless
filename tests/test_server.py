@@ -1,5 +1,6 @@
 """Tables over real WebSockets, with fixed dice and a clock the test controls (spec §8)."""
 
+import asyncio
 import json
 import runpy
 import time
@@ -520,27 +521,27 @@ def test_busy_server(client: TestClient, tables: Tables, monkeypatch: pytest.Mon
 
 def test_unused_tables_are_dropped(clock: Clock) -> None:
     tables = Tables(limit=2, idle_seconds=100, clock=clock)
-    old, _, _ = tables.sit(None, None, "a")
+    old, _, _ = asyncio.run(tables.sit(None, None, "a"))
     clock.now += 50
-    newer, player, _ = tables.sit(None, None, "b")
+    newer, player, _ = asyncio.run(tables.sit(None, None, "b"))
     newer.connect(player, object())
-    tables.sit(None, None, "c")  # full, so the longest unused goes
+    asyncio.run(tables.sit(None, None, "c"))  # full, so the longest unused goes
     assert len(tables) == 2 and old not in list(tables)
     with pytest.raises(Busy):
         for table in tables:
             for p in table.players.values():
                 table.connect(p, object())
-        tables.sit(None, None, "d")
+        asyncio.run(tables.sit(None, None, "d"))
 
 
 def test_a_table_everyone_has_gone_from_is_closed(clock: Clock) -> None:
     tables = Tables(clock=clock)
-    table, player, _ = tables.sit(None, None, "a")
+    table, player, _ = asyncio.run(tables.sit(None, None, "a"))
     connection = object()
     table.connect(player, connection)
     table.disconnect(player, connection)
     clock.now += SEAT_HELD
-    tables.tick()
+    asyncio.run(tables.tick())
     assert len(tables) == 0
 
 
@@ -554,9 +555,9 @@ def test_a_slow_connection_is_let_go_without_holding_others() -> None:
 
 
 def test_only_recent_message_ids_are_remembered(tables: Tables) -> None:
-    table, player, _ = tables.sit(None, None, "a")
+    table, player, _ = asyncio.run(tables.sit(None, None, "a"))
     for i in range(REMEMBERED_IDS + 5):
-        table.handle(player, messages.Refill(type="refill", id=str(i)), secure_dice)
+        asyncio.run(table.handle(player, messages.Refill(type="refill", id=str(i)), secure_dice))
     assert len(player.seen) == REMEMBERED_IDS
 
 
@@ -753,7 +754,7 @@ def test_pedantic_mode_comes_back_with_the_seat(client: TestClient) -> None:
 
 
 def test_a_pedantic_player_is_low_on_chips_below_their_own_minimum(tables: Tables) -> None:
-    table, player, _ = tables.sit(None, None, "Ana")
+    table, player, _ = asyncio.run(tables.sit(None, None, "Ana"))
     table.state = engine.apply(table.state, engine.SetPedantic(player.seat, True)).state
 
     def holding(bankroll: int) -> bool:

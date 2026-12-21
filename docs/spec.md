@@ -82,7 +82,7 @@ Sources: [Maryland standard rules for crapless craps, v1.1](https://www.mdgaming
    dice from the `secrets` module
 ```
 - **Rules engine:** takes a table state and an action or a roll, returns the new state and the settlements. No I/O and no randomness inside it, so every case can be tested (ADR 0007).
-- **Server:** one process holding tables in memory and, if configured, their logs in a store, one action at a time per table (ADR 0002, ADR 0012).
+- **Server:** one process holding tables in memory and, if configured, their logs in a store, one action at a time per table, by a lock that is held across the table's write (ADR 0002, ADR 0012, ADR 0015).
 - **Protocol:** versioned and written down in `docs/protocol.md`, so a native app can later be a second client.
 - **Front end:** React and TypeScript built with Vite, with an SVG table from slice 3. It draws the state and sends intents. The server says what may be bet on each spot, so the page holds no rules, and the server checks everything again.
 - **Table:** one portrait screen with nothing to scroll. Pick a chip and tap a spot; a − switch takes chips off. On a come-out the Come bar switches Place bets on or off. Tap Roll or flick up on the dice. The bankroll and chips change only when the dice land, wins and losses are written out as well as colored, and reduced motion skips the animation.

@@ -1,11 +1,13 @@
 """The event store on Postgres, for Neon (ADR 0013). The same contract as `SqliteStore`.
 
-One synchronous connection, like the rest of the server, which does not await in a handler. Neon
-suspends an idle compute and closes its connections, so a call that finds the connection gone
-opens another and tries once more. An append that failed in the middle is checked before it is
-tried again, so a write that did land is never written twice.
+Calls are synchronous and made from the store's thread pool (ADR 0015), so each thread has its own
+connection and different rooms write in parallel. Neon suspends an idle compute and closes its
+connections, so a call that finds its connection gone opens another and tries once more. An
+append that failed in the middle is checked before it is tried again, so a write that did land is
+never written twice.
 """
 
+import threading
 from collections.abc import Callable
 from typing import Any
 
@@ -51,13 +53,26 @@ class PostgresStore:
         self._url = url
         self._schema = schema
         self._timeout = timeout
-        self._conn: psycopg.Connection[Any] | None = None
+        self._local = threading.local()
+        self._guard = threading.Lock()
+        self._all: list[psycopg.Connection[Any]] = []
         self._run(self._create_schema)
 
     def close(self) -> None:
-        if self._conn is not None and not self._conn.closed:
-            self._conn.close()
-        self._conn = None
+        """Close every thread's connection. For shutdown, not for a failed call."""
+        with self._guard:
+            for conn in self._all:
+                if not conn.closed:
+                    conn.close()
+            self._all.clear()
+        self._local = threading.local()
+
+    def _lose_connection(self) -> None:
+        """Forget this thread's connection, and close it, after it failed."""
+        conn = getattr(self._local, "conn", None)
+        self._local.conn = None
+        if conn is not None and not conn.closed:
+            conn.close()
 
     def drop_schema(self) -> None:
         """For tests: remove the schema the store was made with."""
@@ -67,17 +82,21 @@ class PostgresStore:
     # Connection
 
     def _connect(self) -> psycopg.Connection[Any]:
-        if self._conn is None or self._conn.closed:
+        conn: psycopg.Connection[Any] | None = getattr(self._local, "conn", None)
+        if conn is None or conn.closed:
             options = f"-c search_path={self._schema}" if self._schema else None
             # No prepared statements: a pooled Neon URL runs through PgBouncer (transaction mode).
-            self._conn = psycopg.connect(
+            conn = psycopg.connect(
                 self._url,
                 connect_timeout=self._timeout,
                 prepare_threshold=None,
                 row_factory=tuple_row,
                 options=options,
             )
-        return self._conn
+            self._local.conn = conn
+            with self._guard:
+                self._all = [c for c in self._all if not c.closed] + [conn]
+        return conn
 
     def _create_schema(self, conn: psycopg.Connection[Any]) -> None:
         if self._schema:
@@ -93,7 +112,7 @@ class PostgresStore:
         except psycopg.errors.UniqueViolation as error:
             raise Conflict(str(error)) from error
         except psycopg.OperationalError as error:
-            self.close()
+            self._lose_connection()
             if again:
                 return self._run(work, again=False)
             raise StoreError(str(error)) from error

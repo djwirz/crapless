@@ -126,6 +126,7 @@ def create_app(
     summary_seconds: float = SUMMARY_SECONDS,
 ) -> FastAPI:
     _log_to_stdout()
+    owned = tables is None
     registry = tables if tables is not None else Tables(store=_store_from_environment())
     open_sockets: set[WebSocket] = set()
 
@@ -134,7 +135,7 @@ def create_app(
         while True:
             await asyncio.sleep(tick_seconds)
             try:
-                for table in registry.tick():
+                for table in await registry.tick():
                     broadcast(table)
                 if registry.clock() - summarised >= summary_seconds:
                     summarised = registry.clock()
@@ -152,6 +153,8 @@ def create_app(
         task = asyncio.create_task(tick())
         yield
         task.cancel()
+        if owned:
+            registry.close()
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 
@@ -190,7 +193,7 @@ def create_app(
             if player.connection is not connection:
                 raise Close(TAKEN_OVER, "opened somewhere else")
             table.last_seen = registry.clock()
-            refused = table.handle(player, message, dice)
+            refused = await table.handle(player, message, dice)
             if refused:
                 connection.send(refused)
             elif player.seat not in table.players:
@@ -213,7 +216,7 @@ def create_app(
         try:
             first = await hello(socket)
             try:
-                table, player, notice = registry.sit(first.table, first.token, first.name)
+                table, player, notice = await registry.sit(first.table, first.token, first.name)
             except TableFull:
                 raise Close(TABLE_FULL, "the table is full") from None
             except Busy:

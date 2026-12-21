@@ -14,6 +14,7 @@ Pure functions. Text in, text out (JSON), so a native binding crosses once per c
 
 - `code` is a `Rejection` value. `reason` is the sentence shown to a player (ADR 0008). Golden traces compare `code` only; whether the core returns the sentence or the server maps codes to text is open, and the contract assumes the core does.
 - An amount or die that is not an integer is **not a crash**: the core answers `bad_amount` or `bad_dice`. (The engine's own test sends `5.0`.)
+- Input that is not a rule's business gets one of two more codes, which exist **only here** and not in `Rejection` ([ADR 0016](adr/0016-boundary-malformed-and-bad-settings.md)): `malformed` (not valid JSON, the wrong shape, an unknown, missing or repeated field, a number outside ±(2^53 − 1), chips above 10^9, a state that does not hang together) and, from `new_game_json` only, `bad_settings` (settings that break a limit `Settings` checks). `tests/core_reference.py` reads strictly to give them, and `tests/golden/malformed.json` is the list of cases both cores are held to. Only the code is compared.
 - The engine's `Result.settlements` are not on the boundary. The adapter rebuilds them from the `bet_settled` events, which proves those events carry everything a settlement has.
 
 ## Running the suite against a core
@@ -30,6 +31,5 @@ Through the reference core the non-property suite took about four times as long 
 
 ## Open points
 - Reason texts, as above.
-- Number bounds: a native core uses fixed-width integers, Python does not.
 - `view` (what a seat is shown) and the can-I-roll answers live in the server, not on this boundary.
 - The adapter replaces package attributes from `conftest.py`. That is simple and test-only; revisit when a real binding exists.

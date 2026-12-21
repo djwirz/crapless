@@ -73,6 +73,9 @@ def main() -> int:
     latest = deploys[0]
     since = datetime.now(UTC) - timedelta(hours=HOURS)
     lines = {w: trouble_count(key, info["ownerId"], service, since, w) for w in TROUBLE}
+    # A line the workflow's own wake-up request writes. If this is 0 the log search is not seeing
+    # the logs, and a row of zeros above means nothing. Reported, not failed: logs can lag.
+    canary = trouble_count(key, info["ownerId"], service, since, "healthz")
     try:
         stats = get(f"{site}/stats.json")
     except (urllib.error.URLError, TimeoutError) as error:
@@ -87,6 +90,7 @@ def main() -> int:
         },
         "log_lines_last_hours": HOURS,
         "log_lines": lines,
+        "log_search_canary": canary,
         "stats": stats,
     }
     print(json.dumps(record, indent=2))

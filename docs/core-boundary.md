@@ -33,3 +33,15 @@ Through the reference core the non-property suite took about four times as long 
 - Reason texts, as above.
 - `view` (what a seat is shown) and the can-I-roll answers live in the server, not on this boundary.
 - The adapter replaces package attributes from `conftest.py`. That is simple and test-only; revisit when a real binding exists.
+
+## Running against the native core
+`tests/core.lock` pins the released wheel (ADR 0017). On a laptop or in CI:
+
+```bash
+uv run python scripts/install_core.py          # checks the hash, then installs
+CRAPLESS_CORE=crapless_core uv run pytest      # the whole suite, properties included
+uv run python scripts/differential.py          # reference core against native core, text for text
+uv run python scripts/differential.py --seeds 200 --steps 300   # longer, by hand
+```
+
+The differential run requires identical text for every `apply_json`, `spot_options_json` and `smallest_bet_json` answer, including the refusal sentences of the rules. For `malformed` and `bad_settings` only the code must match (ADR 0016).

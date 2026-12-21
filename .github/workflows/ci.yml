@@ -44,6 +44,27 @@ jobs:
         env:
           CRAPLESS_CORE: core_reference
 
+  # The same suite through the native core from rules-core's release (ADR 0017): the wheel is
+  # pinned by hash in tests/core.lock, and the property file is included. Then a byte-for-byte
+  # comparison with the reference core on seeded random walks.
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.9"
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run --no-sync python scripts/install_core.py
+      - run: uv run --no-sync pytest
+        env:
+          CRAPLESS_CORE: crapless_core
+      - run: uv run --no-sync python scripts/differential.py
+
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 10

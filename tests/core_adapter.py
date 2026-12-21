@@ -35,10 +35,22 @@ class Core:
     smallest_bet: Callable[[engine.TableState, str], int]
 
 
+def _refused(answer: dict[str, Any]) -> Exception:
+    """What the engine itself would have raised. `bad_settings` is the `ValueError` that
+    `Settings` raises; `malformed` is input the engine would crash on, so it is an error too, not
+    a rule (ADR 0016). Anything else is a rule's refusal."""
+    code, reason = answer["code"], answer["reason"]
+    if code == "bad_settings":
+        return ValueError(reason)
+    if code == "malformed":
+        return ValueError(f"malformed: {reason}")
+    return Rejected(Rejection(code), reason)
+
+
 def _checked(text: str) -> dict[str, Any]:
     answer: dict[str, Any] = json.loads(text)
     if not answer["ok"]:
-        raise Rejected(Rejection(answer["code"]), answer["reason"])
+        raise _refused(answer)
     return answer
 
 
@@ -68,7 +80,10 @@ def make(core: ModuleType) -> Core:
 
     def new_table(settings: Settings | None = None) -> engine.TableState:
         text = canonical_json(settings_to_json(settings or Settings()))
-        return state_from_json(json.loads(core.new_game_json(text)))
+        answer: dict[str, Any] = json.loads(core.new_game_json(text))
+        if answer.get("ok") is False:
+            raise _refused(answer)
+        return state_from_json(answer)
 
     def spot_options(state: engine.TableState, player: str, bet: engine.Bet) -> engine.SpotOptions:
         answer = _checked(
@@ -78,6 +93,8 @@ def make(core: ModuleType) -> Core:
 
     def smallest_bet(state: engine.TableState, player: str) -> int:
         value = json.loads(core.smallest_bet_json(_state_text(state), player))
+        if isinstance(value, dict):
+            raise _refused(value)
         assert type(value) is int
         return value
 

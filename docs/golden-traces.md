@@ -19,6 +19,9 @@ No ids, sequence numbers or times appear: those belong to the room runtime, not 
 ## What a Rust runner does
 For each scenario: build the table from `settings`; for each action, apply it; compare `result`, `code`, `events` and `state` with the trace **exactly** (integers, strings, lists in the stated order). Any difference is a bug in the port or a decision to take.
 
+## The malformed list
+`tests/golden/malformed.json` is a second kind of file, and the one hand-written file here: input a core must refuse as `malformed` or `bad_settings` (ADR 0016), and a few it must leave to the rules. Each case is a base text (`settings`, `empty_table` or `one_seat`) plus text edits, each of which must match exactly once, so every core builds the same bytes from its own output. `tests/test_core_malformed.py` runs it through the reference core. The Rust core runs its copy.
+
 ## Regenerating
 ```bash
 uv run python scripts/golden_export.py traces      # outputs, from the scenarios on disk

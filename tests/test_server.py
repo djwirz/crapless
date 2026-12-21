@@ -617,6 +617,8 @@ def test_counts_add_up_since_the_server_started(
             "restored": 0,
             "frozen": 0,
             "store_errors": 0,
+            "core_diffs": 0,
+            "core_errors": 0,
         }
 
 

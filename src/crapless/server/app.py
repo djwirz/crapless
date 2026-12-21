@@ -13,7 +13,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
-from crapless.server import messages
+from crapless.server import engine_select, messages
 from crapless.server.stats import page as stats_page
 from crapless.server.store import EventStore, SqliteStore
 from crapless.server.store_postgres import PostgresStore
@@ -128,6 +128,8 @@ def create_app(
     _log_to_stdout()
     owned = tables is None
     registry = tables if tables is not None else Tables(store=_store_from_environment())
+    # Before anything is served: an engine that cannot be used stops the start (ADR 0018).
+    engine_select.install(engine_select.chosen(), registry.counts, event)
     open_sockets: set[WebSocket] = set()
 
     async def tick() -> None:
@@ -161,6 +163,10 @@ def create_app(
     @app.get("/stats", response_class=HTMLResponse)
     async def stats() -> str:
         return stats_page(registry.stats())
+
+    @app.get("/stats.json")
+    async def stats_json() -> dict[str, int]:
+        return registry.stats()
 
     @app.get("/healthz")
     def healthz() -> dict[str, str]:

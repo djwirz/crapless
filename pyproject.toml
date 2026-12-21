@@ -5,6 +5,7 @@ description = "A phone-first crapless craps table for a few friends. Play money 
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "crapless-core",
     "fastapi>=0.165.0",
     "psycopg[binary]>=3.2",
     "pydantic>=2.14.4",
@@ -38,3 +39,22 @@ files = ["src", "tests", "scripts"]
 testpaths = ["tests"]
 addopts = ["--strict-markers", "--strict-config"]
 filterwarnings = ["error"]
+
+# The native rules core (ADR 0018): a prebuilt wheel from rules-core's GitHub Release, pinned by
+# URL, and uv records its SHA-256 in uv.lock and refuses a wheel that differs. To bump it, change
+# the tag in all three URLs and in tests/core.lock, run `uv lock`, and check the hashes in uv.lock
+# against the release's SHA256SUMS. A test fails if the two files name different tags.
+[tool.uv.sources]
+crapless-core = [
+    { url = "https://github.com/djwirz/rules-core/releases/download/v0.1.0/crapless_core-0.1.0-cp314-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", marker = "sys_platform == 'linux' and platform_machine == 'x86_64'" },
+    { url = "https://github.com/djwirz/rules-core/releases/download/v0.1.0/crapless_core-0.1.0-cp314-abi3-macosx_10_12_x86_64.whl", marker = "sys_platform == 'darwin' and platform_machine == 'x86_64'" },
+    { url = "https://github.com/djwirz/rules-core/releases/download/v0.1.0/crapless_core-0.1.0-cp314-abi3-macosx_11_0_arm64.whl", marker = "sys_platform == 'darwin' and platform_machine == 'arm64'" },
+]
+
+[tool.uv]
+# Only the platforms the wheel is built for: Render (Linux x86-64) and Dan's Macs.
+environments = [
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "sys_platform == 'darwin' and platform_machine == 'x86_64'",
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+]

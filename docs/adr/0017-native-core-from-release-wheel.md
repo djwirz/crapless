@@ -18,3 +18,6 @@ rules-core builds the Rust core as the Python module `crapless_core` and publish
 - The job needs the network to reach GitHub. If the release disappears the job fails loudly, not silently.
 - The job takes about eight minutes, the longest in the repo; it is kept whole rather than split because the property file is the strongest check.
 - Not covered by this job: the macOS wheels (rules-core's release workflow tests them) and Render's build (slice 6).
+
+## Correction (2026-12-21)
+The "about eight minutes" above was an estimate made before the job had run. In CI it took about 1 minute 20 seconds: the whole suite, property file included, 1329 passed in about 61 seconds, and the differential run made 162,445 identical comparisons. The decision stands; the reason given for keeping the job whole (the property file is the strongest check) is not weakened, and it did not need splitting. Also, the pin in `uv.lock` that this ADR left to slice 6 came with ADR 0018.

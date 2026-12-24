@@ -10,9 +10,9 @@ Two phones at one table, played by a script against the real server: Ana invites
 
 **Pedantic mode**, for a player who wants to bet less than 8 on the 3: switch it on, the whole table is told, and Place bets on 2, 3, 11 and 12 can start at 4. Re-recorded on its own by `npm run demo:gif --prefix web -- pedantic`.
 
-**Play it:** https://crapless.onrender.com. The first visit after a quiet spell can take about a minute while the server wakes, and the table starts over.
+**Play it:** https://crapless.onrender.com. The first visit after a quiet spell can take about a minute while the server wakes, and the table can start over (see Status).
 
-**Status:** v1 is built: up to eight players share a table by link. [Case study](docs/case-study.md) · [runbook](docs/runbook.md) · [stats](https://crapless.onrender.com/stats). Design: [docs/spec.md](docs/spec.md), [docs/protocol.md](docs/protocol.md) and [docs/adr/](docs/adr/).
+**Status:** v1 is built: up to eight players share a table by link. The server keeps a log of each table's accepted actions and can rebuild a table from it. Tables are kept in Postgres (Neon) only when `DATABASE_URL` is set on the host, and otherwise live in memory and start over after a restart; this repo does not say which the live site uses. The rules also exist as a Rust core (`rules-core`) that the server can run on, chosen by `CRAPLESS_ENGINE` (`python` is the default, `shadow` compares the two, `core` uses the Rust core); see the [runbook](docs/runbook.md) and ADRs 0011 to 0018. [Case study](docs/case-study.md) · [runbook](docs/runbook.md) · [stats](https://crapless.onrender.com/stats). Design: [docs/spec.md](docs/spec.md), [docs/protocol.md](docs/protocol.md) and [docs/adr/](docs/adr/).
 
 ## Development
 Needs [uv](https://docs.astral.sh/uv/) and Node 22.

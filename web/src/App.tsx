@@ -99,6 +99,7 @@ function Play({ connection }: { connection: Connection }) {
           refusal={view.refusal}
           announcement={view.announcement}
           send={(intent) => connection.send(intent)}
+          history={() => connection.history()}
         />
       )}
     </main>

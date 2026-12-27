@@ -14,6 +14,7 @@
   "dependencies": {
     "@djwirzz/components": "0.4.1",
     "@djwirzz/tokens": "0.3.0",
+    "crapless-core": "https://github.com/djwirz/rules-core/releases/download/v0.2.0/crapless-core-0.2.0.tgz",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

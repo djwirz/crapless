@@ -88,6 +88,7 @@ Sources: [Maryland standard rules for crapless craps, v1.1](https://www.mdgaming
 - **Table:** one portrait screen with nothing to scroll. Pick a chip and tap a spot; a − switch takes chips off. On a come-out the Come bar switches Place bets on or off. Tap Roll or flick up on the dice. The bankroll and chips change only when the dice land, wins and losses are written out as well as colored, and reduced motion skips the animation.
 - **How to play:** a button beside the dice, and on the name screen, opens a short account of the rules and the table. A test checks its pays and limits against the engine.
 - **Others:** a button at the top names the shooter and opens the list of players, with invite, pass, leave, refill and the pedantic mode switch. News of a switch shows over whatever is open for a few seconds. Others' bets show as small dots with their initial, without amounts.
+- **Replay:** also in that list. It steps through the table's rolls so far, with every player's bets, winnings and bankroll. **It shows everyone's amounts**, which the live table does not (rules-core's [replay spec](https://github.com/djwirz/rules-core/blob/main/docs/slice-8-replay.md), [ADR 0022](adr/0022-replay-in-the-page.md)).
 - **Host:** Render's free tier, deployed from `main` after CI passes, with tables kept in Neon Postgres when `DATABASE_URL` is set (ADR 0014); otherwise in memory (ADR 0009).
 
 ## 7. Observability

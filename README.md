@@ -4,7 +4,7 @@ A crapless craps table you can open on your phone and play with friends: join by
 
 ![Two phone screens side by side: Ana invites, Bo opens the link and sits down, both bet and see the same dice, Ana sevens out and the dice move to Bo](docs/demo.gif)
 
-Two phones at one table, played by a script against the real server: Ana invites, Bo joins, and each takes a turn with the dice. The dice are fixed for the recording; in play the server rolls them. Re-recorded by `npm run demo:gif --prefix web`.
+Two phones at one table, played by a script against the real server: Ana invites, Bo joins, each takes a turn with the dice, and Ana replays the first of them. The dice are fixed for the recording; in play the server rolls them. Re-recorded by `npm run demo:gif --prefix web`.
 
 ![Two phone screens side by side: Bo switches pedantic mode on, both are told, Bo puts 4 chips on the 3, then opens How to play at the section on pedantic mode](docs/pedantic.gif)
 
@@ -12,7 +12,7 @@ Two phones at one table, played by a script against the real server: Ana invites
 
 **Play it:** https://crapless.onrender.com. The first visit after a quiet spell can take about a minute while the server wakes, and the table can start over (see Status).
 
-**Status:** v1 is built: up to eight players share a table by link. The server keeps a log of each table's accepted actions and can rebuild a table from it. Tables are kept in Postgres (Neon) only when `DATABASE_URL` is set on the host, and otherwise live in memory and start over after a restart; this repo does not say which the live site uses. The rules are a Rust core, [rules-core](https://github.com/djwirz/rules-core), installed from a pinned wheel; see ADRs 0011 to 0021. [Case study](docs/case-study.md) · [runbook](docs/runbook.md) · [stats](https://crapless.onrender.com/stats). Design: [docs/spec.md](docs/spec.md), [docs/protocol.md](docs/protocol.md) and [docs/adr/](docs/adr/).
+**Status:** v1 is built: up to eight players share a table by link. The server keeps a log of each table's accepted actions and can rebuild a table from it. Tables are kept in Postgres (Neon) only when `DATABASE_URL` is set on the host, and otherwise live in memory and start over after a restart; this repo does not say which the live site uses. The rules are a Rust core, [rules-core](https://github.com/djwirz/rules-core), installed from a pinned wheel; see ADRs 0011 to 0022. **Replay**, in the players list, steps through a table's rolls so far: the same core, as WebAssembly, works them out again in the page. [Case study](docs/case-study.md) · [runbook](docs/runbook.md) · [stats](https://crapless.onrender.com/stats). Design: [docs/spec.md](docs/spec.md), [docs/protocol.md](docs/protocol.md) and [docs/adr/](docs/adr/).
 
 ## Development
 Needs [uv](https://docs.astral.sh/uv/) and Node 22.

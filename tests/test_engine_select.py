@@ -32,9 +32,9 @@ def python_again() -> Iterator[None]:
     engine_select.install("python", Counter(), lambda *a, **k: None)
 
 
-def test_the_engine_is_python_unless_asked() -> None:
-    assert engine_select.mode_from({}) == "python"
-    assert engine_select.mode_from({"CRAPLESS_ENGINE": ""}) == "python"
+def test_the_engine_is_the_core_unless_asked() -> None:
+    assert engine_select.mode_from({}) == "core"
+    assert engine_select.mode_from({"CRAPLESS_ENGINE": ""}) == "core"
     for mode in ("python", "shadow", "core"):
         assert engine_select.mode_from({"CRAPLESS_ENGINE": mode}) == mode
 
@@ -69,8 +69,22 @@ def test_python_does_not_import_the_core(monkeypatch: pytest.MonkeyPatch) -> Non
         raise AssertionError(name)
 
     monkeypatch.setattr(importlib, "import_module", never)
+    monkeypatch.setenv("CRAPLESS_ENGINE", "python")
+    server.create_app(tables=Tables())
+
+
+def test_a_server_told_nothing_loads_the_core(monkeypatch: pytest.MonkeyPatch) -> None:
+    loaded: list[str] = []
+    real = importlib.import_module
+
+    def note(name: str) -> ModuleType:
+        loaded.append(name)
+        return real(name)
+
+    monkeypatch.setattr(importlib, "import_module", note)
     monkeypatch.delenv("CRAPLESS_ENGINE", raising=False)
     server.create_app(tables=Tables())
+    assert loaded == ["crapless_core"]
 
 
 def test_a_core_that_answers_wrongly_at_the_self_check_stops_the_start(

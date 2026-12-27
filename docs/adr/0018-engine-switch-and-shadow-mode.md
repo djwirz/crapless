@@ -1,7 +1,7 @@
 # 18. The server chooses its engine at start: Python, shadow, or the native core
 
 Date: 2026-12-21
-Status: Accepted. The crapless side of rules-core slice 6 (rules-core ADR 0007). Builds on ADR 0011, 0012, 0015 and 0017; it does not change them. The Render step is not yet proved (see Consequences).
+Status: Accepted. The crapless side of rules-core slice 6 (rules-core ADR 0007). Builds on ADR 0011, 0012, 0015 and 0017; it does not change them. The Render step is not yet proved (see Consequences). The default is changed by ADR 0019, which also records that the Render step worked.
 
 ## Context
 The native core passes the whole suite and the differential run (ADR 0017), but the server still calls the Python engine. Slice 6 is for the live site to run on the core, with the Python engine kept until slice 7 and a way back at every step. Nothing in the server compares the two engines, so "no rejected-differently report" needs something that produces the report.

@@ -27,6 +27,7 @@ The live site already runs this way, so the change alters what a new or reset en
 ## Consequences
 - **The evidence is thin.** Play on the core is small, and the logs do not say which engine answered or whether a person or the scripted player rolled.
 - **In `core` mode nothing compares the two engines.** The difference report rests on the shadow trial and CI's differential run.
+- **One visible difference:** the core lists bets and settlements by seat, then spot, which is the order `docs/events.md` gives; the Python engine used the order the bets went down, which that file says is not part of the contract. On the page this is the order of the spoken result lines and of elements drawn at different places. Amounts and outcomes are the same. The live site has shown the core's order since the switch. The browser test's kept screens are re-recorded to it; the GIF was not.
 - To go back, set `CRAPLESS_ENGINE=python`. Removing the variable no longer does.
 - The broadcast cost measured in ADR 0018 has still not been measured on Render.
 - This does not start slice 7. The Python engine stays.

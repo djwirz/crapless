@@ -6,6 +6,10 @@ on:
   schedule:
     - cron: "17 */6 * * *"
   workflow_dispatch:
+    inputs:
+      hours:
+        description: How many hours of logs to search (Render keeps 168)
+        default: "24"
   # Runs once on a pull request that changes it, so a change can be tried before it is merged.
   pull_request:
     paths:
@@ -17,11 +21,13 @@ permissions: {}
 jobs:
   watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       SITE: https://crapless.onrender.com
       RENDER_SERVICE_ID: srv-dc449sk9v7es73dquf60
       RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      # A pull request that changes the watch searches everything Render still holds.
+      HOURS: ${{ github.event_name == 'pull_request' && '168' || inputs.hours || '24' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

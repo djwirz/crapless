@@ -1,4 +1,4 @@
-"""Protocol version 3 (docs/protocol.md). These models are its one definition (ADR 0008).
+"""Protocol version 4 (docs/protocol.md). These models are its one definition (ADR 0008).
 
 The TypeScript types in `web/src/protocol.gen.ts` are generated from them.
 No field has a default, so every field is required on both sides.
@@ -6,11 +6,11 @@ No field has a default, so every field is required on both sides.
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, TypeAdapter
 
 from crapless.engine import BetKind, Outcome
 
-VERSION = 3
+VERSION = 4
 
 TableCode = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{12,32}$")]
 Name = Annotated[
@@ -95,7 +95,16 @@ class Leave(Message):
     id: MessageId
 
 
-Request = PlaceBet | Working | RollDice | Pedantic | Refill | PassDice | Leave
+class AskHistory(Message):
+    """Ask for what has happened at the table, to replay it. Changes nothing."""
+
+    type: Literal["history"]
+    id: MessageId
+
+
+Change = PlaceBet | Working | RollDice | Pedantic | Refill | PassDice | Leave
+"""What a seated player may ask to have done."""
+Request = Change | AskHistory
 """Anything a seated player may ask for."""
 ClientMessage = Annotated[Hello | Request, Field(discriminator="type")]
 client_message: TypeAdapter[Hello | Request] = TypeAdapter(ClientMessage)
@@ -192,7 +201,21 @@ class Refused(Message):
     reason: str
 
 
-ServerMessage = Annotated[State | Refused, Field(discriminator="type")]
+class History(Message):
+    """Everything the rules core needs to replay the table. The shapes are the core's
+    (rules-core docs/events.md). Seat ids and amounts, but no names, tokens or codes."""
+
+    type: Literal["history"]
+    id: str
+    rules_version: int
+    settings: dict[str, JsonValue]
+    actions: list[dict[str, JsonValue]]
+    """Every accepted action that changed the table, in order."""
+    state: str
+    """The canonical state text after the last action, for checking a replay against."""
+
+
+ServerMessage = Annotated[State | Refused | History, Field(discriminator="type")]
 
 
 class Protocol(Message):

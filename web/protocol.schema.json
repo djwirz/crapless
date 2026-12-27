@@ -1,5 +1,26 @@
 {
   "$defs": {
+    "AskHistory": {
+      "additionalProperties": false,
+      "description": "Ask for what has happened at the table, to replay it. Changes nothing.",
+      "properties": {
+        "type": {
+          "const": "history",
+          "type": "string"
+        },
+        "id": {
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id"
+      ],
+      "title": "AskHistory",
+      "type": "object"
+    },
     "BetKind": {
       "enum": [
         "pass",
@@ -61,6 +82,51 @@
       "title": "Hello",
       "type": "object"
     },
+    "History": {
+      "additionalProperties": false,
+      "description": "Everything the rules core needs to replay the table. The shapes are the core's\n(rules-core docs/events.md). Seat ids and amounts, but no names, tokens or codes.",
+      "properties": {
+        "type": {
+          "const": "history",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "rules_version": {
+          "type": "integer"
+        },
+        "settings": {
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          },
+          "type": "object"
+        },
+        "actions": {
+          "items": {
+            "additionalProperties": {
+              "$ref": "#/$defs/JsonValue"
+            },
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "rules_version",
+        "settings",
+        "actions",
+        "state"
+      ],
+      "title": "History",
+      "type": "object"
+    },
+    "JsonValue": {},
     "LastRoll": {
       "additionalProperties": false,
       "properties": {
@@ -660,6 +726,7 @@
         "mapping": {
           "bet": "#/$defs/PlaceBet",
           "hello": "#/$defs/Hello",
+          "history": "#/$defs/AskHistory",
           "leave": "#/$defs/Leave",
           "pass": "#/$defs/PassDice",
           "pedantic": "#/$defs/Pedantic",
@@ -693,12 +760,16 @@
         },
         {
           "$ref": "#/$defs/Leave"
+        },
+        {
+          "$ref": "#/$defs/AskHistory"
         }
       ]
     },
     "server": {
       "discriminator": {
         "mapping": {
+          "history": "#/$defs/History",
           "rejected": "#/$defs/Refused",
           "state": "#/$defs/State"
         },
@@ -710,6 +781,9 @@
         },
         {
           "$ref": "#/$defs/Refused"
+        },
+        {
+          "$ref": "#/$defs/History"
         }
       ]
     }

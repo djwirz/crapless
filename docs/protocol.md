@@ -1,4 +1,4 @@
-# Protocol, version 3
+# Protocol, version 4
 
 One WebSocket at `/ws`, carrying one JSON object per text message. The definition is the Pydantic models in `src/crapless/server/messages.py` (ADR 0008). `web/protocol.schema.json` and `web/src/protocol.gen.ts` are generated from them:
 
@@ -8,10 +8,10 @@ uv run python scripts/protocol_schema.py && npm run types --prefix web
 
 Every field is always present (`null` where there is no value), and unknown fields are refused.
 
-Version 3 added the `pedantic` request, `announcement` and each player's `pedantic`.
+Version 3 added the `pedantic` request, `announcement` and each player's `pedantic`. Version 4 added `history` ([ADR 0021](adr/0021-history-for-replay.md)).
 
 ## A connection
-1. The client sends `hello`: `v: 3`, a display `name` (1 to 12 characters), the `table` code from the link (or `null` for a new table) and the seat `token` it kept for that table (or `null`).
+1. The client sends `hello`: `v: 4`, a display `name` (1 to 12 characters), the `table` code from the link (or `null` for a new table) and the seat `token` it kept for that table (or `null`).
 2. The server answers with `state`. A code it does not know opens a table under that code. A token it does not know gets a new seat, with a `notice` saying why.
 3. The client sends one request at a time and waits for the answer.
 4. The server sends each seated player a new `state` whenever anything at the table changes.
@@ -29,6 +29,7 @@ A seat has one connection. A newer one takes it over and the older is closed. A 
 | `pedantic` | `id`, `on` | Switch pedantic mode on or off for your own seat (ADR 0010). |
 | `refill` | `id` | Top the bankroll back up. |
 | `leave` | `id` | Give up the seat. The server closes with 4002. |
+| `history` | `id` | Ask for everything that has happened at the table. Changes nothing. |
 
 - `spot` is `{kind, number}`. `kind` is `pass`, `pass_odds`, `come`, `come_odds` or `place`.
 - `id` is chosen by the client, up to 64 characters, and unique per request. The server remembers the most recent ones for each seat: a repeat does nothing and is answered with the current `state`.
@@ -60,6 +61,18 @@ A seat has one connection. A newer one takes it over and the older is closed. A 
 | `last_roll` | `die1`, `die2` and your `settlements` (`spot`, `outcome`, `amount`, `paid`, `returned`), or `null`. |
 
 **`rejected`** has `id`, `code` and `reason`. Nothing changed. `reason` is for showing to the player.
+
+**`history`** answers the client's `history`, to the asker only, so that a page can replay the table with the rules core. Asking again with the same `id` answers again, with what has happened by then.
+
+| Field | Meaning |
+|---|---|
+| `id` | The request's. |
+| `rules_version` | The version of the rules the table is played by. |
+| `settings` | The table's settings. |
+| `actions` | Every accepted action that changed the table, in order: seat ids, bets, amounts, dice and roll numbers. |
+| `state` | The canonical state text after the last action, to check a replay against. |
+
+`settings`, each action and `state` have the shapes of [rules-core's events.md](https://github.com/djwirz/rules-core/blob/main/docs/events.md). No names, tokens or codes are in it, and everyone's amounts are. A table with too long a history is answered with `rejected` and the code `no_replay`.
 
 Show a roll being thrown only when `roll` is one more than in the previous `state` on the same connection.
 

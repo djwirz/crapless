@@ -17,7 +17,9 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from contextlib import asynccontextmanager, suppress
 from dataclasses import asdict, dataclass, field
 from functools import partial
-from typing import Any
+from typing import Any, cast
+
+from pydantic import JsonValue
 
 from crapless import engine
 from crapless.server import messages
@@ -41,6 +43,8 @@ SHOOTER_AWAY = 30.0
 """How long the dice wait for a shooter who has gone."""
 SEAT_HELD = 600.0
 """How long a seat is kept for a player who has gone."""
+HISTORY_CAP = 10_000
+"""Past this many actions a table can no longer be replayed (ADR 0021)."""
 
 _running: set[asyncio.Task[Any]] = set()
 """Work that must finish even if whoever asked for it is gone. Held here so it is not collected."""
@@ -148,6 +152,9 @@ class Table:
     seq: int = 0
     """The last sequence number written for this room."""
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    history: list[engine.Action] | None = field(default_factory=list)
+    """Every accepted action that had events, for replay. None once past `HISTORY_CAP`: a log with
+    no beginning cannot be replayed, so it is dropped, never cut short."""
 
     async def exclusive[T](self, work: Callable[[], Awaitable[T]]) -> T:
         """Run `work` with the table to itself, and to the end even if the caller is cancelled.
@@ -286,13 +293,13 @@ class Table:
     # Requests
 
     async def handle(
-        self, player: Player, message: messages.Request, dice: Dice
+        self, player: Player, message: messages.Change, dice: Dice
     ) -> messages.Refused | None:
         """Apply one request. None means it was accepted, or had already been dealt with."""
         return await self.exclusive(lambda: self._handle(player, message, dice))
 
     async def _handle(
-        self, player: Player, message: messages.Request, dice: Dice
+        self, player: Player, message: messages.Change, dice: Dice
     ) -> messages.Refused | None:
         # A message sent twice changes nothing (spec §5, ADR 0007).
         if message.id in player.seen:
@@ -376,6 +383,10 @@ class Table:
         if self.store is not None and result.events:
             await self._write(action, result.events, origin, request)
         self.state = result.state
+        if result.events and self.history is not None:
+            self.history.append(action)
+            if len(self.history) > HISTORY_CAP:
+                self.history = None
         return result
 
     async def _write(
@@ -469,6 +480,29 @@ class Table:
         )
 
     # Views
+
+    def replay(self, player: Player, request: str) -> messages.History | messages.Refused:
+        """What the table's history is, for one player. Reads only, so it takes no lock: the
+        state and the history change together, with nothing awaited between them."""
+        if self.history is None:
+            return messages.Refused(
+                type="rejected",
+                id=request,
+                code="no_replay",
+                reason="This table has gone on too long to replay.",
+            )
+        event("history", table=self.id, seat=player.seat, actions=len(self.history))
+        # The engine's JSON and Pydantic's are the same plain values under two names.
+        settings = cast(JsonValue, engine.settings_to_json(self.state.settings))
+        actions = cast(list[JsonValue], [engine.action_to_json(a) for a in self.history])
+        return messages.History(
+            type="history",
+            id=request,
+            rules_version=engine.RULES_VERSION,
+            settings=cast(dict[str, JsonValue], settings),
+            actions=cast(list[dict[str, JsonValue]], actions),
+            state=engine.canonical_json(engine.state_to_json(self.state)),
+        )
 
     def view(
         self,
@@ -804,6 +838,7 @@ class Tables:
             state=replayed.state,
             store=store,
             seq=log[-1].seq,
+            history=actions if len(actions) <= HISTORY_CAP else None,
         )
         records = {r.seat: r for r in await store.seats(room)}
         for seat in replayed.state.seats:

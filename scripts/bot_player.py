@@ -24,7 +24,7 @@ from typing import Any
 
 from websockets.asyncio.client import ClientConnection, connect
 
-VERSION = 3
+VERSION = 4
 
 
 class Bot:

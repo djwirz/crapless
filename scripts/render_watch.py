@@ -13,8 +13,7 @@ here. Render keeps logs for seven days; the workflow keeps each record as an art
 Fails (exit 1) on a failed deploy, any trouble line, or a log search that never sees its own
 request. A sleeping free instance is not trouble, and nor is a window with no play.
 
-`core_diff` and `core_error` are only logged in shadow mode (ADR 0018). In core mode a core that
-fails shows as one of the server's own error lines.
+A rules core that fails shows as one of the server's own error lines.
 """
 
 from __future__ import annotations
@@ -30,9 +29,9 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 API = "https://api.render.com/v1"
-# Events `event()` writes. The quotes matter: the five-minute `summary` line holds fields called
-# core_diffs, core_errors and store_errors, which a bare search for core_diff would count.
-TROUBLE_EVENTS = ("core_diff", "core_error", "store_error", "room_frozen")
+# Events `event()` writes. The quotes matter: the five-minute `summary` line holds a field called
+# store_errors, which a bare search for store_error would count.
+TROUBLE_EVENTS = ("store_error", "room_frozen")
 # Plain lines from `log.exception` in server/app.py.
 TROUBLE_TEXT = ("error on table", "error while ticking")
 PLAY_EVENTS = ("table_created", "table_restored", "joined", "roll", "rejected")

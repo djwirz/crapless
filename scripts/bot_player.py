@@ -1,7 +1,7 @@
 """A scripted player that sits at a table over the WebSocket and plays it.
 
 For trying a server with a second (or third) hand when nobody is free to join, such as the live
-site on a new engine (ADR 0018). It knows no rules: it only does what the `state` it is sent says
+site after a deploy. It knows no rules: it only does what the `state` it is sent says
 is allowed (`spots[].low`, `can_refill`, `roll_blocked`), so a disagreement with the engine shows
 up as a `rejected`, which it counts and prints.
 

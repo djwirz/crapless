@@ -7,6 +7,8 @@ from types import MappingProxyType
 
 from crapless.engine.settings import Settings
 
+type Json = bool | int | str | list[Json] | dict[str, Json] | None
+
 POINT_NUMBERS: tuple[int, ...] = (2, 3, 4, 5, 6, 8, 9, 10, 11, 12)
 """Every total but 7 (spec §4)."""
 
@@ -119,9 +121,23 @@ class Settlement:
 
 
 @dataclass(frozen=True)
+class Event:
+    """What an accepted action did, as the core derives it (rules-core docs/events.md). The
+    wrapper the room runtime adds (id, room, seq, cause) is not part of it."""
+
+    type: str
+    """`crapless.<name>`."""
+    v: int
+    """The version of this type. A change to its fields is a new version."""
+    data: dict[str, Json]
+
+
+@dataclass(frozen=True)
 class Result:
     state: TableState
     settlements: tuple[Settlement, ...] = ()
+    events: tuple[Event, ...] = ()
+    """Empty for an accepted action that changed nothing."""
 
 
 class Rejection(StrEnum):

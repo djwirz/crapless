@@ -29,7 +29,6 @@ from crapless.engine import (
     canonical_json,
     come,
     come_odds,
-    derive_events,
     new_table,
     place,
     replay,
@@ -88,7 +87,7 @@ class Table(RuleBasedStateMachine):
             event(f"rejected: {rejected.code}")
             return None
         self.state = result.state
-        derived = derive_events(before, action, result)
+        derived = result.events
         # Every change is told, and a change of nothing is not.
         assert derived or (result.state == before and not result.settlements)
         # Nothing about the table is lost by writing it as JSON (the boundary of a core).

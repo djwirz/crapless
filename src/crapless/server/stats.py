@@ -10,8 +10,6 @@ LABELS = {
     "disconnects": "Disconnects",
     "errors": "Errors",
     "store_errors": "Store errors",
-    "core_diffs": "Core differences",
-    "core_errors": "Core errors",
 }
 
 

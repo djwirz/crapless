@@ -1,9 +1,10 @@
 """Which rules engine the server runs on (ADR 0018).
 
-`CRAPLESS_ENGINE` is `python` (the default: the Python engine, the core is not even imported),
-`shadow` (the Python engine answers and the native core is checked against it on every call) or
-`core` (the native core answers). Read once at start. A value it does not know, or a core that
-will not import or answer, stops the server from starting: it never runs on a core it cannot use.
+`CRAPLESS_ENGINE` is `core` (the default, ADR 0019: the native core answers), `shadow` (the
+Python engine answers and the native core is checked against it on every call) or `python` (the
+Python engine; the core is not even imported). Read once at start. A value it does not know, or a
+core that will not import or answer, stops the server from starting: it never runs on a core it
+cannot use.
 """
 
 import importlib
@@ -31,7 +32,7 @@ class EngineUnavailable(RuntimeError):
 
 
 def mode_from(environ: Mapping[str, str]) -> str:
-    mode = environ.get("CRAPLESS_ENGINE", "python").strip() or "python"
+    mode = environ.get("CRAPLESS_ENGINE", "core").strip() or "core"
     if mode not in MODES:
         raise EngineUnavailable(f"CRAPLESS_ENGINE must be one of {', '.join(MODES)}, not {mode!r}")
     return mode

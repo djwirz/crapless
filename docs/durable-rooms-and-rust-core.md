@@ -1,5 +1,7 @@
 # Durable rooms and a Rust core: plan and open points
 
+> Written before the Rust core existed. The Python engine, the exporter and `tests/golden/` it describes are gone (ADR 0020).
+
 Companion to [ADR 0011](adr/0011-events-for-crapless.md), which holds the decisions. This is design only: nothing here is built. Dan chose this direction on 2026-12-20 as deliberate, over-engineered portfolio work. The game does not need it, and the case study will say so. Numbers are kept in words; none has been measured.
 
 ## Golden traces (design)

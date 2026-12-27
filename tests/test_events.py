@@ -26,7 +26,6 @@ from crapless.engine import (
     apply,
     canonical_json,
     come_odds,
-    derive_events,
     new_table,
     place,
     replay,
@@ -35,12 +34,12 @@ from crapless.engine import (
     state_to_json,
     table_opened,
 )
-from crapless.engine.canonical import Json
+from crapless.engine.model import Json
 
 
 def step(state: TableState, action: Action) -> tuple[TableState, tuple[Event, ...]]:
     result = apply(state, action)
-    return result.state, derive_events(state, action, result)
+    return result.state, result.events
 
 
 def names(events: tuple[Event, ...]) -> list[str]:

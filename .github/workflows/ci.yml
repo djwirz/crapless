@@ -39,38 +39,6 @@ jobs:
       - run: uv run ruff format --check
       - run: uv run mypy
       - run: uv run pytest
-      # The same tests through the reference core's JSON boundary (docs/core-boundary.md).
-      - run: uv run pytest --deselect tests/test_properties.py
-        env:
-          CRAPLESS_CORE: core_reference
-
-  # The same suite through the native core from rules-core's release (ADR 0017): the wheel is
-  # pinned by hash in tests/core.lock, and the property file is included. Then a byte-for-byte
-  # comparison with the reference core on seeded random walks.
-  core:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
-        with:
-          version: "0.13.9"
-          enable-cache: true
-      - run: uv sync --locked
-      - run: uv run --no-sync python scripts/install_core.py
-      - run: uv run --no-sync pytest
-        env:
-          CRAPLESS_CORE: crapless_core
-      - run: uv run --no-sync python scripts/differential.py
-      # The server itself on each engine it can run on (ADR 0018).
-      - run: uv run --no-sync pytest tests/test_server.py tests/test_durable.py tests/test_concurrency.py
-        env:
-          CRAPLESS_ENGINE: shadow
-      - run: uv run --no-sync pytest tests/test_server.py tests/test_durable.py tests/test_concurrency.py
-        env:
-          CRAPLESS_ENGINE: core
 
   web:
     runs-on: ubuntu-latest

@@ -21,11 +21,9 @@ from crapless.engine.actions import (
     SetPedantic,
     SetWorking,
 )
-from crapless.engine.model import Bet, BetKind, Seat, TableState
+from crapless.engine.model import Bet, BetKind, Json, Seat, TableState
 from crapless.engine.settings import Settings
 from crapless.engine.spots import SpotOptions
-
-type Json = bool | int | str | list[Json] | dict[str, Json] | None
 
 SPOT_ORDER = {kind: index for index, kind in enumerate(BetKind)}
 """Pass, pass odds, come, come odds, place."""

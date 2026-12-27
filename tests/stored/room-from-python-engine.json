@@ -1,0 +1,1189 @@
+{
+ "entries": [
+  {
+   "cause": {
+    "body": null,
+    "id": "PiJyOFmwXRv9y_TK",
+    "origin": "server",
+    "request_id": null,
+    "seat": null,
+    "type": "open_table"
+   },
+   "data": {
+    "rules_version": 1,
+    "settings": {
+     "come_odds_on_come_out": false,
+     "max_bet": 500,
+     "min_bet": 5,
+     "odds_multiple": 3,
+     "pedantic_place_min": 4,
+     "place_pays": {
+      "10": [
+       9,
+       5
+      ],
+      "11": [
+       11,
+       4
+      ],
+      "12": [
+       11,
+       2
+      ],
+      "2": [
+       11,
+       2
+      ],
+      "3": [
+       11,
+       4
+      ],
+      "4": [
+       9,
+       5
+      ],
+      "5": [
+       7,
+       5
+      ],
+      "6": [
+       7,
+       6
+      ],
+      "8": [
+       7,
+       6
+      ],
+      "9": [
+       7,
+       5
+      ]
+     },
+     "starting_bankroll": 1000
+    }
+   },
+   "id": "IeH4cXxnj9Cf-oGi",
+   "type": "crapless.table_opened",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "player": "p1",
+     "type": "join"
+    },
+    "id": "Pmb3_hKLqonyVL_I",
+    "origin": "seat",
+    "request_id": null,
+    "seat": "p1",
+    "type": "join"
+   },
+   "data": {
+    "bankroll": 1000,
+    "seat": "p1"
+   },
+   "id": "cOxWnhhonUPN5HNf",
+   "type": "crapless.seat_joined",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "player": "p1",
+     "type": "join"
+    },
+    "id": "Pmb3_hKLqonyVL_I",
+    "origin": "seat",
+    "request_id": null,
+    "seat": "p1",
+    "type": "join"
+   },
+   "data": {
+    "from": null,
+    "to": "p1"
+   },
+   "id": "tmHIQQZ1t3oNhIpn",
+   "type": "crapless.shooter_changed",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "player": "p2",
+     "type": "join"
+    },
+    "id": "Xcg-e2dYllcEe3Li",
+    "origin": "seat",
+    "request_id": null,
+    "seat": "p2",
+    "type": "join"
+   },
+   "data": {
+    "bankroll": 1000,
+    "seat": "p2"
+   },
+   "id": "lOfgiaqDfky2EkZU",
+   "type": "crapless.seat_joined",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "amount": 10,
+     "bet": {
+      "kind": "pass",
+      "number": null
+     },
+     "player": "p1",
+     "roll_number": 0,
+     "type": "set_bet"
+    },
+    "id": "qyHQtE4BpkY3xLhu",
+    "origin": "seat",
+    "request_id": "m0",
+    "seat": "p1",
+    "type": "set_bet"
+   },
+   "data": {
+    "bet": {
+     "kind": "pass",
+     "number": null
+    },
+    "from": 0,
+    "seat": "p1",
+    "to": 10
+   },
+   "id": "sBk3E4YQTsmgMB1F",
+   "type": "crapless.bet_set",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "amount": 12,
+     "bet": {
+      "kind": "place",
+      "number": 6
+     },
+     "player": "p2",
+     "roll_number": 0,
+     "type": "set_bet"
+    },
+    "id": "6Wq3k2Bv2YqMqAUc",
+    "origin": "seat",
+    "request_id": "m1",
+    "seat": "p2",
+    "type": "set_bet"
+   },
+   "data": {
+    "bet": {
+     "kind": "place",
+     "number": 6
+    },
+    "from": 0,
+    "seat": "p2",
+    "to": 12
+   },
+   "id": "EIlhWdrUXTE9S1rA",
+   "type": "crapless.bet_set",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 3,
+     "die2": 3,
+     "player": "p1",
+     "roll_number": 0,
+     "type": "roll"
+    },
+    "id": "Cg7vYX1nDXXeI-pe",
+    "origin": "seat",
+    "request_id": "m2",
+    "seat": "p1",
+    "type": "roll"
+   },
+   "data": {
+    "die1": 3,
+    "die2": 3,
+    "roll_number": 0,
+    "seat": "p1",
+    "total": 6
+   },
+   "id": "Slw6AZGXm2H3GCM0",
+   "type": "crapless.dice_rolled",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 3,
+     "die2": 3,
+     "player": "p1",
+     "roll_number": 0,
+     "type": "roll"
+    },
+    "id": "Cg7vYX1nDXXeI-pe",
+    "origin": "seat",
+    "request_id": "m2",
+    "seat": "p1",
+    "type": "roll"
+   },
+   "data": {
+    "from": null,
+    "to": 6
+   },
+   "id": "YIGRYBpRlY-tLKiH",
+   "type": "crapless.point_changed",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 2,
+     "die2": 4,
+     "player": "p1",
+     "roll_number": 1,
+     "type": "roll"
+    },
+    "id": "eIwgEtaPvJUwq8Bs",
+    "origin": "seat",
+    "request_id": "m3",
+    "seat": "p1",
+    "type": "roll"
+   },
+   "data": {
+    "die1": 2,
+    "die2": 4,
+    "roll_number": 1,
+    "seat": "p1",
+    "total": 6
+   },
+   "id": "UPxc82ULlIyGmStu",
+   "type": "crapless.dice_rolled",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 2,
+     "die2": 4,
+     "player": "p1",
+     "roll_number": 1,
+     "type": "roll"
+    },
+    "id": "eIwgEtaPvJUwq8Bs",
+    "origin": "seat",
+    "request_id": "m3",
+    "seat": "p1",
+    "type": "roll"
+   },
+   "data": {
+    "amount": 10,
+    "bet": {
+     "kind": "pass",
+     "number": null
+    },
+    "outcome": "win",
+    "paid": 10,
+    "returned": 10,
+    "seat": "p1"
+   },
+   "id": "NCtfr_MI-5baDXd_",
+   "type": "crapless.bet_settled",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 2,
+     "die2": 4,
+     "player": "p1",
+     "roll_number": 1,
+     "type": "roll"
+    },
+    "id": "eIwgEtaPvJUwq8Bs",
+    "origin": "seat",
+    "request_id": "m3",
+    "seat": "p1",
+    "type": "roll"
+   },
+   "data": {
+    "amount": 12,
+    "bet": {
+     "kind": "place",
+     "number": 6
+    },
+    "outcome": "win",
+    "paid": 14,
+    "returned": 0,
+    "seat": "p2"
+   },
+   "id": "IVPtfE2RETGWlpnO",
+   "type": "crapless.bet_settled",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 2,
+     "die2": 4,
+     "player": "p1",
+     "roll_number": 1,
+     "type": "roll"
+    },
+    "id": "eIwgEtaPvJUwq8Bs",
+    "origin": "seat",
+    "request_id": "m3",
+    "seat": "p1",
+    "type": "roll"
+   },
+   "data": {
+    "from": 6,
+    "to": null
+   },
+   "id": "JwxTOiLxAtFMBsPJ",
+   "type": "crapless.point_changed",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "amount": 10,
+     "bet": {
+      "kind": "pass",
+      "number": null
+     },
+     "player": "p1",
+     "roll_number": 2,
+     "type": "set_bet"
+    },
+    "id": "fZD3d9sC7iXha30_",
+    "origin": "seat",
+    "request_id": "m4",
+    "seat": "p1",
+    "type": "set_bet"
+   },
+   "data": {
+    "bet": {
+     "kind": "pass",
+     "number": null
+    },
+    "from": 0,
+    "seat": "p1",
+    "to": 10
+   },
+   "id": "xPHbAplLeEgzDgtc",
+   "type": "crapless.bet_set",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 4,
+     "die2": 4,
+     "player": "p1",
+     "roll_number": 2,
+     "type": "roll"
+    },
+    "id": "Nd-gJfWjpUaIhWCf",
+    "origin": "seat",
+    "request_id": "m5",
+    "seat": "p1",
+    "type": "roll"
+   },
+   "data": {
+    "die1": 4,
+    "die2": 4,
+    "roll_number": 2,
+    "seat": "p1",
+    "total": 8
+   },
+   "id": "htgbnO8YNmpSiMCw",
+   "type": "crapless.dice_rolled",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 4,
+     "die2": 4,
+     "player": "p1",
+     "roll_number": 2,
+     "type": "roll"
+    },
+    "id": "Nd-gJfWjpUaIhWCf",
+    "origin": "seat",
+    "request_id": "m5",
+    "seat": "p1",
+    "type": "roll"
+   },
+   "data": {
+    "from": null,
+    "to": 8
+   },
+   "id": "t7AHdQfN78_aWlvy",
+   "type": "crapless.point_changed",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "amount": 20,
+     "bet": {
+      "kind": "pass_odds",
+      "number": null
+     },
+     "player": "p1",
+     "roll_number": 3,
+     "type": "set_bet"
+    },
+    "id": "CdJ6NmLx9UUTmcPs",
+    "origin": "seat",
+    "request_id": "m6",
+    "seat": "p1",
+    "type": "set_bet"
+   },
+   "data": {
+    "bet": {
+     "kind": "pass_odds",
+     "number": null
+    },
+    "from": 0,
+    "seat": "p1",
+    "to": 20
+   },
+   "id": "3_sAKBU0qBn9QXPw",
+   "type": "crapless.bet_set",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "amount": 10,
+     "bet": {
+      "kind": "come",
+      "number": null
+     },
+     "player": "p2",
+     "roll_number": 3,
+     "type": "set_bet"
+    },
+    "id": "Fb53aTiCnAAZjquJ",
+    "origin": "seat",
+    "request_id": "m7",
+    "seat": "p2",
+    "type": "set_bet"
+   },
+   "data": {
+    "bet": {
+     "kind": "come",
+     "number": null
+    },
+    "from": 0,
+    "seat": "p2",
+    "to": 10
+   },
+   "id": "VgKkeO3SpHYXrsLE",
+   "type": "crapless.bet_set",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 2,
+     "die2": 3,
+     "player": "p1",
+     "roll_number": 3,
+     "type": "roll"
+    },
+    "id": "z8F8b0BZ8hUMeJ0J",
+    "origin": "seat",
+    "request_id": "m8",
+    "seat": "p1",
+    "type": "roll"
+   },
+   "data": {
+    "die1": 2,
+    "die2": 3,
+    "roll_number": 3,
+    "seat": "p1",
+    "total": 5
+   },
+   "id": "BdysBqWlIjGCd65u",
+   "type": "crapless.dice_rolled",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 2,
+     "die2": 3,
+     "player": "p1",
+     "roll_number": 3,
+     "type": "roll"
+    },
+    "id": "z8F8b0BZ8hUMeJ0J",
+    "origin": "seat",
+    "request_id": "m8",
+    "seat": "p1",
+    "type": "roll"
+   },
+   "data": {
+    "amount": 10,
+    "bet": {
+     "kind": "come",
+     "number": null
+    },
+    "outcome": "moved",
+    "paid": 0,
+    "returned": 0,
+    "seat": "p2"
+   },
+   "id": "bPLnXLbQ6Z9FqmiH",
+   "type": "crapless.bet_settled",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "amount": 20,
+     "bet": {
+      "kind": "come_odds",
+      "number": 5
+     },
+     "player": "p2",
+     "roll_number": 4,
+     "type": "set_bet"
+    },
+    "id": "AU6g0FUQw-4bfZue",
+    "origin": "seat",
+    "request_id": "m9",
+    "seat": "p2",
+    "type": "set_bet"
+   },
+   "data": {
+    "bet": {
+     "kind": "come_odds",
+     "number": 5
+    },
+    "from": 0,
+    "seat": "p2",
+    "to": 20
+   },
+   "id": "CPdYYbPBVmG14c1c",
+   "type": "crapless.bet_set",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "amount": 15,
+     "bet": {
+      "kind": "place",
+      "number": 9
+     },
+     "player": "p2",
+     "roll_number": 4,
+     "type": "set_bet"
+    },
+    "id": "eqKH7_bJRONbkSdQ",
+    "origin": "seat",
+    "request_id": "m10",
+    "seat": "p2",
+    "type": "set_bet"
+   },
+   "data": {
+    "bet": {
+     "kind": "place",
+     "number": 9
+    },
+    "from": 0,
+    "seat": "p2",
+    "to": 15
+   },
+   "id": "O9BAkT4cnmMueHZO",
+   "type": "crapless.bet_set",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 4,
+     "die2": 5,
+     "player": "p1",
+     "roll_number": 4,
+     "type": "roll"
+    },
+    "id": "HpIlVWlul0ey066Q",
+    "origin": "seat",
+    "request_id": "m11",
+    "seat": "p1",
+    "type": "roll"
+   },
+   "data": {
+    "die1": 4,
+    "die2": 5,
+    "roll_number": 4,
+    "seat": "p1",
+    "total": 9
+   },
+   "id": "TTJvJPEfH172SClK",
+   "type": "crapless.dice_rolled",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 4,
+     "die2": 5,
+     "player": "p1",
+     "roll_number": 4,
+     "type": "roll"
+    },
+    "id": "HpIlVWlul0ey066Q",
+    "origin": "seat",
+    "request_id": "m11",
+    "seat": "p1",
+    "type": "roll"
+   },
+   "data": {
+    "amount": 15,
+    "bet": {
+     "kind": "place",
+     "number": 9
+    },
+    "outcome": "win",
+    "paid": 21,
+    "returned": 0,
+    "seat": "p2"
+   },
+   "id": "fUwcojZNDAB8lhxr",
+   "type": "crapless.bet_settled",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 3,
+     "die2": 4,
+     "player": "p1",
+     "roll_number": 5,
+     "type": "roll"
+    },
+    "id": "701EmQSFn3xsJt_3",
+    "origin": "seat",
+    "request_id": "m12",
+    "seat": "p1",
+    "type": "roll"
+   },
+   "data": {
+    "die1": 3,
+    "die2": 4,
+    "roll_number": 5,
+    "seat": "p1",
+    "total": 7
+   },
+   "id": "tLgh3l2i9fIgIYKw",
+   "type": "crapless.dice_rolled",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 3,
+     "die2": 4,
+     "player": "p1",
+     "roll_number": 5,
+     "type": "roll"
+    },
+    "id": "701EmQSFn3xsJt_3",
+    "origin": "seat",
+    "request_id": "m12",
+    "seat": "p1",
+    "type": "roll"
+   },
+   "data": {
+    "amount": 10,
+    "bet": {
+     "kind": "pass",
+     "number": null
+    },
+    "outcome": "lose",
+    "paid": 0,
+    "returned": 0,
+    "seat": "p1"
+   },
+   "id": "8V_KbhFU1I0Ol81_",
+   "type": "crapless.bet_settled",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 3,
+     "die2": 4,
+     "player": "p1",
+     "roll_number": 5,
+     "type": "roll"
+    },
+    "id": "701EmQSFn3xsJt_3",
+    "origin": "seat",
+    "request_id": "m12",
+    "seat": "p1",
+    "type": "roll"
+   },
+   "data": {
+    "amount": 20,
+    "bet": {
+     "kind": "pass_odds",
+     "number": null
+    },
+    "outcome": "lose",
+    "paid": 0,
+    "returned": 0,
+    "seat": "p1"
+   },
+   "id": "QkpW8nOxBmQqrXEE",
+   "type": "crapless.bet_settled",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 3,
+     "die2": 4,
+     "player": "p1",
+     "roll_number": 5,
+     "type": "roll"
+    },
+    "id": "701EmQSFn3xsJt_3",
+    "origin": "seat",
+    "request_id": "m12",
+    "seat": "p1",
+    "type": "roll"
+   },
+   "data": {
+    "amount": 10,
+    "bet": {
+     "kind": "come",
+     "number": 5
+    },
+    "outcome": "lose",
+    "paid": 0,
+    "returned": 0,
+    "seat": "p2"
+   },
+   "id": "OdDlamZavCq69MNz",
+   "type": "crapless.bet_settled",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 3,
+     "die2": 4,
+     "player": "p1",
+     "roll_number": 5,
+     "type": "roll"
+    },
+    "id": "701EmQSFn3xsJt_3",
+    "origin": "seat",
+    "request_id": "m12",
+    "seat": "p1",
+    "type": "roll"
+   },
+   "data": {
+    "amount": 20,
+    "bet": {
+     "kind": "come_odds",
+     "number": 5
+    },
+    "outcome": "lose",
+    "paid": 0,
+    "returned": 0,
+    "seat": "p2"
+   },
+   "id": "wOKkIq5e1I_65Wod",
+   "type": "crapless.bet_settled",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 3,
+     "die2": 4,
+     "player": "p1",
+     "roll_number": 5,
+     "type": "roll"
+    },
+    "id": "701EmQSFn3xsJt_3",
+    "origin": "seat",
+    "request_id": "m12",
+    "seat": "p1",
+    "type": "roll"
+   },
+   "data": {
+    "amount": 12,
+    "bet": {
+     "kind": "place",
+     "number": 6
+    },
+    "outcome": "lose",
+    "paid": 0,
+    "returned": 0,
+    "seat": "p2"
+   },
+   "id": "6hfQV_WfDGnUuaLI",
+   "type": "crapless.bet_settled",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 3,
+     "die2": 4,
+     "player": "p1",
+     "roll_number": 5,
+     "type": "roll"
+    },
+    "id": "701EmQSFn3xsJt_3",
+    "origin": "seat",
+    "request_id": "m12",
+    "seat": "p1",
+    "type": "roll"
+   },
+   "data": {
+    "amount": 15,
+    "bet": {
+     "kind": "place",
+     "number": 9
+    },
+    "outcome": "lose",
+    "paid": 0,
+    "returned": 0,
+    "seat": "p2"
+   },
+   "id": "yD6VySckFMjQKPFW",
+   "type": "crapless.bet_settled",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 3,
+     "die2": 4,
+     "player": "p1",
+     "roll_number": 5,
+     "type": "roll"
+    },
+    "id": "701EmQSFn3xsJt_3",
+    "origin": "seat",
+    "request_id": "m12",
+    "seat": "p1",
+    "type": "roll"
+   },
+   "data": {
+    "from": 8,
+    "to": null
+   },
+   "id": "A9bF4Pt3eLp7vmOr",
+   "type": "crapless.point_changed",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 3,
+     "die2": 4,
+     "player": "p1",
+     "roll_number": 5,
+     "type": "roll"
+    },
+    "id": "701EmQSFn3xsJt_3",
+    "origin": "seat",
+    "request_id": "m12",
+    "seat": "p1",
+    "type": "roll"
+   },
+   "data": {
+    "from": "p1",
+    "to": "p2"
+   },
+   "id": "elbAdYSFGA6DkM3M",
+   "type": "crapless.shooter_changed",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "amount": 12,
+     "bet": {
+      "kind": "place",
+      "number": 6
+     },
+     "player": "p2",
+     "roll_number": 6,
+     "type": "set_bet"
+    },
+    "id": "R_g4Mw99ZIWCL4iM",
+    "origin": "seat",
+    "request_id": "m13",
+    "seat": "p2",
+    "type": "set_bet"
+   },
+   "data": {
+    "bet": {
+     "kind": "place",
+     "number": 6
+    },
+    "from": 0,
+    "seat": "p2",
+    "to": 12
+   },
+   "id": "tsjvucoJk41oHYpz",
+   "type": "crapless.bet_set",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "number": 6,
+     "player": "p2",
+     "roll_number": 6,
+     "type": "set_working",
+     "working": true
+    },
+    "id": "7-4dOf6LS9KcCEGA",
+    "origin": "seat",
+    "request_id": "m14",
+    "seat": "p2",
+    "type": "set_working"
+   },
+   "data": {
+    "number": 6,
+    "seat": "p2",
+    "working": true
+   },
+   "id": "15mZcrr4lLqW5nPJ",
+   "type": "crapless.working_set",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "amount": 10,
+     "bet": {
+      "kind": "pass",
+      "number": null
+     },
+     "player": "p2",
+     "roll_number": 6,
+     "type": "set_bet"
+    },
+    "id": "-vDSrE9zLsoS1hCC",
+    "origin": "seat",
+    "request_id": "m15",
+    "seat": "p2",
+    "type": "set_bet"
+   },
+   "data": {
+    "bet": {
+     "kind": "pass",
+     "number": null
+    },
+    "from": 0,
+    "seat": "p2",
+    "to": 10
+   },
+   "id": "IIyU8L1jmpKBjeWf",
+   "type": "crapless.bet_set",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 3,
+     "die2": 3,
+     "player": "p2",
+     "roll_number": 6,
+     "type": "roll"
+    },
+    "id": "ZEzUzyY7aYNJHaNK",
+    "origin": "seat",
+    "request_id": "m16",
+    "seat": "p2",
+    "type": "roll"
+   },
+   "data": {
+    "die1": 3,
+    "die2": 3,
+    "roll_number": 6,
+    "seat": "p2",
+    "total": 6
+   },
+   "id": "SdvAxyS56m39N_sJ",
+   "type": "crapless.dice_rolled",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 3,
+     "die2": 3,
+     "player": "p2",
+     "roll_number": 6,
+     "type": "roll"
+    },
+    "id": "ZEzUzyY7aYNJHaNK",
+    "origin": "seat",
+    "request_id": "m16",
+    "seat": "p2",
+    "type": "roll"
+   },
+   "data": {
+    "amount": 12,
+    "bet": {
+     "kind": "place",
+     "number": 6
+    },
+    "outcome": "win",
+    "paid": 14,
+    "returned": 0,
+    "seat": "p2"
+   },
+   "id": "yaHYTU4wRc7979ij",
+   "type": "crapless.bet_settled",
+   "v": 1
+  },
+  {
+   "cause": {
+    "body": {
+     "die1": 3,
+     "die2": 3,
+     "player": "p2",
+     "roll_number": 6,
+     "type": "roll"
+    },
+    "id": "ZEzUzyY7aYNJHaNK",
+    "origin": "seat",
+    "request_id": "m16",
+    "seat": "p2",
+    "type": "roll"
+   },
+   "data": {
+    "from": null,
+    "to": 6
+   },
+   "id": "s7aedIr71UVKnmRU",
+   "type": "crapless.point_changed",
+   "v": 1
+  }
+ ],
+ "room": "PqnkylRrwiTaJHjXeur3dA",
+ "seats": [
+  {
+   "color": 0,
+   "name": "Ana",
+   "seat": "p1",
+   "token_hash": "p1"
+  },
+  {
+   "color": 1,
+   "name": "Bo",
+   "seat": "p2",
+   "token_hash": "p2"
+  }
+ ],
+ "state": {
+  "bets": [
+   {
+    "amount": 10,
+    "bet": {
+     "kind": "pass",
+     "number": null
+    },
+    "seat": "p2"
+   },
+   {
+    "amount": 12,
+    "bet": {
+     "kind": "place",
+     "number": 6
+    },
+    "seat": "p2"
+   }
+  ],
+  "point": 6,
+  "roll_number": 7,
+  "seats": [
+   {
+    "bankroll": 980,
+    "pedantic": false,
+    "player": "p1"
+   },
+   {
+    "bankroll": 970,
+    "pedantic": false,
+    "player": "p2"
+   }
+  ],
+  "settings": {
+   "come_odds_on_come_out": false,
+   "max_bet": 500,
+   "min_bet": 5,
+   "odds_multiple": 3,
+   "pedantic_place_min": 4,
+   "place_pays": {
+    "10": [
+     9,
+     5
+    ],
+    "11": [
+     11,
+     4
+    ],
+    "12": [
+     11,
+     2
+    ],
+    "2": [
+     11,
+     2
+    ],
+    "3": [
+     11,
+     4
+    ],
+    "4": [
+     9,
+     5
+    ],
+    "5": [
+     7,
+     5
+    ],
+    "6": [
+     7,
+     6
+    ],
+    "8": [
+     7,
+     6
+    ],
+    "9": [
+     7,
+     5
+    ]
+   },
+   "starting_bankroll": 1000
+  },
+  "shooter": "p2",
+  "working": [
+   [
+    "p2",
+    6
+   ]
+  ]
+ }
+}

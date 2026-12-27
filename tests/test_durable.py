@@ -27,7 +27,6 @@ from crapless.server.store import (
     Entry,
     EventStore,
     MemoryStore,
-    OffloadedStore,
     SeatRecord,
     SqliteStore,
     StoreError,
@@ -41,7 +40,6 @@ from crapless.server.tables import (
     Player,
     Table,
     Tables,
-    opening,
 )
 
 PASS = messages.Spot(kind=engine.BetKind.PASS, number=None)
@@ -614,53 +612,6 @@ def test_a_store_that_is_down_on_restore_gives_busy_and_freezes_nothing(world: W
     world.open()
     again, _, _ = world.sit("Ana", None)
     assert again.id == table.id
-
-
-# Golden scenarios, kept and rebuilt (invariant 4: every bet pays what the rules say)
-
-SCENARIOS = sorted((ROOT / "golden" / "scenarios").glob("*.json"))
-
-
-@pytest.mark.parametrize("path", SCENARIOS, ids=lambda p: p.stem)
-def test_golden_scenarios_rebuild_to_the_traces_final_state(path: Path, world: World) -> None:
-    scenario = json.loads(path.read_text())
-    trace = json.loads((ROOT / "golden" / "traces" / path.name).read_text())
-    cfg = engine.settings_from_json(scenario["settings"])
-    table = Table(
-        code=CODE,
-        id="golden",
-        clock=world.clock,
-        last_seen=0,
-        state=engine.new_table(cfg),
-        store=OffloadedStore(world.store),
-        seq=1,
-    )
-    world.store.create_room("golden", digest(CODE), [opening(cfg)])
-    for step in trace["steps"]:
-        action = engine.action_from_json(step["action"])
-        try:
-            asyncio.run(table._apply(action))
-        except engine.Rejected:
-            assert step["result"] == "rejected"
-            continue
-        assert step["result"] == "accepted"
-        if isinstance(action, engine.Join):
-            world.store.put_seat("golden", SeatRecord(action.player, action.player, 0, "x"))
-        if isinstance(action, engine.Leave):
-            world.store.drop_seat("golden", action.player)
-    world.restart()
-    assert world.tables.store is not None
-    rebuilt = asyncio.run(world.tables._rebuild(world.tables.store, "golden", CODE))
-    expected = trace["steps"][-1]["state"]
-    got = engine.state_to_json(rebuilt.state)
-    assert {k: v for k, v in got.items() if k != "settings"} == expected
-    events = [(e.type, e.v, e.data) for step in trace["steps"] for e in map(_event, step["events"])]
-    stored = [(e.type, e.v, e.data) for e in world.store.read("golden", 1)]
-    assert stored == events
-
-
-def _event(e: dict[str, Any]) -> engine.Event:
-    return engine.Event(e["type"], e["v"], e["data"])
 
 
 # Invariants 1 to 5 across random restarts

@@ -20,7 +20,7 @@ from functools import partial
 from typing import Any
 
 from crapless import engine
-from crapless.server import engine_select, messages
+from crapless.server import messages
 from crapless.server.store import (
     Entry,
     EventStore,
@@ -104,8 +104,6 @@ COUNTED = (
     "restored",
     "frozen",
     "store_errors",
-    "core_diffs",
-    "core_errors",
 )
 """Counted since the server started (spec §7). They are lost with everything else on restart."""
 
@@ -374,15 +372,9 @@ class Table:
         self, action: engine.Action, *, origin: str = "seat", request: str | None = None
     ) -> engine.Result:
         """The one place a table changes. Decide, write the log, and only then keep the result."""
-        token = engine_select.table_ref.set(self.id)
-        try:
-            result = engine.apply(self.state, action)
-        finally:
-            engine_select.table_ref.reset(token)
-        if self.store is not None:
-            events = engine.derive_events(self.state, action, result)
-            if events:
-                await self._write(action, events, origin, request)
+        result = engine.apply(self.state, action)
+        if self.store is not None and result.events:
+            await self._write(action, result.events, origin, request)
         self.state = result.state
         return result
 
@@ -593,21 +585,6 @@ def opening(settings: engine.Settings) -> Entry:
     return Entry(secrets.token_urlsafe(12), opened.type, opened.v, cause, opened.data)
 
 
-def _replay(settings: engine.Settings, actions: list[engine.Action]) -> engine.Replayed:
-    """`engine.replay`, but through whichever engine is installed: it calls `engine.apply` and
-    `engine.new_table` at the time, where `engine.replay` holds the Python ones (ADR 0018)."""
-    state = engine.new_table(settings)
-    events = [engine.table_opened(settings)]
-    for action in actions:
-        try:
-            result = engine.apply(state, action)
-        except engine.Rejected as rejected:
-            raise engine.Diverged(f"{action} is refused: {rejected.code}") from rejected
-        events.extend(engine.derive_events(state, action, result))
-        state = result.state
-    return engine.Replayed(state, tuple(events))
-
-
 def _shape(type_: str, v: int, data: dict[str, engine.Json]) -> str:
     return engine.canonical_json({"type": type_, "v": v, "data": data})
 
@@ -805,7 +782,7 @@ class Tables:
             # Off the event loop (ADR 0015): a long room is many calls, and the core releases
             # the GIL, so other tables keep moving while this one is rebuilt.
             replayed = await asyncio.to_thread(
-                _replay, engine.settings_from_json(settings), actions
+                engine.replay, engine.settings_from_json(settings), actions
             )
         except (engine.Diverged, ValueError, KeyError, AssertionError) as error:
             raise Unrestorable(f"replay: {error}") from error

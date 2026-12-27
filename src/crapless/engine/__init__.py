@@ -1,6 +1,7 @@
-"""The crapless craps rules engine: pure functions over immutable table state.
+"""Crapless's table types and its rules.
 
-No I/O and no randomness live here (spec §6). The caller rolls the dice and passes them in.
+The rules are the Rust core's (`core.py`). No I/O and no randomness live here (spec §6): the caller
+rolls the dice and passes them in.
 """
 
 from crapless.engine.actions import (
@@ -14,9 +15,7 @@ from crapless.engine.actions import (
     SetPedantic,
     SetWorking,
 )
-from crapless.engine.apply import apply, new_table
 from crapless.engine.canonical import (
-    Json,
     action_from_json,
     action_to_json,
     canonical_json,
@@ -27,15 +26,15 @@ from crapless.engine.canonical import (
     state_from_json,
     state_to_json,
 )
-from crapless.engine.events import (
-    RULES_VERSION,
-    Diverged,
-    Event,
-    Replayed,
-    derive_events,
-    replay,
-    table_opened,
+from crapless.engine.core import (
+    CoreUnavailable,
+    apply,
+    check,
+    new_table,
+    smallest_bet,
+    spot_options,
 )
+from crapless.engine.events import RULES_VERSION, Diverged, Replayed, replay, table_opened
 from crapless.engine.model import (
     COME,
     PASS,
@@ -43,6 +42,8 @@ from crapless.engine.model import (
     POINT_NUMBERS,
     Bet,
     BetKind,
+    Event,
+    Json,
     Outcome,
     Rejected,
     Rejection,
@@ -55,7 +56,7 @@ from crapless.engine.model import (
     place,
 )
 from crapless.engine.settings import DEFAULT_PLACE_PAYS, TRUE_ODDS, Settings
-from crapless.engine.spots import SpotOptions, smallest_bet, spot_options
+from crapless.engine.spots import SpotOptions
 
 __all__ = [
     "COME",
@@ -68,6 +69,7 @@ __all__ = [
     "Action",
     "Bet",
     "BetKind",
+    "CoreUnavailable",
     "Diverged",
     "Event",
     "Join",
@@ -93,9 +95,9 @@ __all__ = [
     "action_to_json",
     "apply",
     "canonical_json",
+    "check",
     "come",
     "come_odds",
-    "derive_events",
     "new_table",
     "place",
     "replay",

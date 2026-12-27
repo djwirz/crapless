@@ -70,6 +70,13 @@ test("two players, a shooter turn each", async ({ browser }) => {
     look.see("the name screen", page.locator("#root")),
   );
   const a = ana.page;
+  // The core is only fetched when a replay is first opened.
+  const cores: string[] = [];
+  a.on("response", (response) => {
+    if (response.url().endsWith(".wasm")) cores.push(response.headers()["content-type"] ?? "");
+  });
+  // What each roll left on screen, for the replay to agree with.
+  const seen: { line: string; anas: string; bos: string }[] = [];
   await expect(a).toHaveURL(/#t=[\w-]{12,}$/);
   // Only the recording lingers, so that a person can follow it.
   const pause = (ms: number) => (recording ? a.waitForTimeout(ms) : Promise.resolve());
@@ -111,6 +118,12 @@ test("two players, a shooter turn each", async ({ browser }) => {
       await expect(page.getByTestId("result")).toHaveText(result);
       await expect(page.getByTestId("point")).toHaveText(point);
     }
+    const dice = /^(\d \+ \d = \d+)/.exec((await a.getByTestId("result").textContent())!)![1]!;
+    seen.push({
+      line: `${dice} · ${point}`,
+      anas: (await a.getByTestId("bankroll").textContent())!,
+      bos: (await b.getByTestId("bankroll").textContent())!,
+    });
     // Just after the dice land nothing is waiting on a clock, so the screens are the same
     // every time.
     await look.see(`Ana after ${result.source}`, a.locator("#root"));
@@ -176,7 +189,39 @@ test("two players, a shooter turn each", async ({ browser }) => {
   await a.getByRole("button", { name: "Players" }).tap();
   await expect(panel).toContainText("985");
   await look.see("the players at the end", panel);
-  await pause(2_500);
+  await pause(2_000);
+
+  // The replay, from the first roll, says what both screens said.
+  expect(cores).toEqual([]);
+  await panel.getByRole("button", { name: "Replay" }).tap();
+  const viewer = a.getByRole("dialog", { name: "Replay" });
+  await expect(viewer).toBeVisible();
+  const next = panel.getByRole("button", { name: "Next" });
+  for (const [i, { line, anas, bos }] of seen.entries()) {
+    await expect(panel.getByTestId("replay-title")).toHaveText(`Roll ${i + 1} of ${seen.length}`);
+    await expect(panel.getByTestId("replay-line")).toHaveText(line);
+    await expect(panel.getByTestId("replay-p1").locator(".bankroll")).toHaveText(anas);
+    await expect(panel.getByTestId("replay-p2").locator(".bankroll")).toHaveText(bos);
+    // Both players' amounts, which the felt does not show.
+    if (i === 1) {
+      await expect(panel.getByTestId("replay-p1")).toContainText("Come: 10, moved to 9");
+      await expect(panel.getByTestId("replay-p2")).toContainText("Place 5: 5");
+    }
+    if (i < 4) await look.see(`the replay, roll ${i + 1}`, panel);
+    await pause(1_200);
+    if (i < seen.length - 1) {
+      // The recording shows the first hand, up to the seven out.
+      if (recording && i === 3) break;
+      await next.tap();
+    }
+  }
+  if (!recording) {
+    await expect(next).toBeDisabled();
+    await panel.getByRole("button", { name: "First" }).tap();
+    await expect(panel.getByTestId("replay-title")).toHaveText("Roll 1 of 6");
+  }
+  await pause(1_500);
+  expect(cores).toEqual(["application/wasm"]);
 
   expect([...ana.errors, ...bo.errors]).toEqual([]);
   look.check();
@@ -340,6 +385,18 @@ test("a full table's players panel can be scrolled to its first player", async (
   await players.first().scrollIntoViewIfNeeded();
   await expect(players.first()).toBeInViewport({ ratio: 1 });
   await expect(back).toBeInViewport({ ratio: 1 });
+
+  // The replay's buttons stay put however long the list is.
+  await page.locator("pb-sheet").getByRole("button", { name: "Replay" }).tap();
+  const sheet = page.locator("pb-sheet");
+  await expect(sheet.getByRole("listitem").filter({ hasText: "Hal" })).toHaveCount(1);
+  for (const name of ["First", "Back", "Next", "Last", "Back to the table"]) {
+    await expect(page.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
+  }
+  await sheet.getByRole("listitem").filter({ hasText: "Hal" }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole("button", { name: "Next" })).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press("Escape");
+  await expect(sheet).toHaveCount(0);
   for (const seat of [first, ...others]) await seat.context.close();
 });
 
@@ -413,6 +470,14 @@ for (const viewport of [
     const switcher = panel.getByRole("switch", { name: /^Pedantic mode/ });
     await switcher.scrollIntoViewIfNeeded();
     expect((await switcher.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+    await panel.getByRole("button", { name: "Replay" }).tap();
+    await expect(panel.getByTestId("replay-title")).toHaveText("No rolls yet");
+    for (const name of ["First", "Back", "Next", "Last", "Back to the table"]) {
+      const button = page.getByRole("button", { name, exact: true });
+      await expect(button).toBeInViewport({ ratio: 1 });
+      expect((await button.boundingBox())!.height, name).toBeGreaterThanOrEqual(44);
+    }
     await context.close();
   });
 }

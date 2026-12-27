@@ -1,4 +1,4 @@
-styles.css 94a25984354f934ddeef6b03946d01da68300c36dc753a235d43d2fb4226292a
+styles.css b6420402862b159a25bdc38497435d4c6e0af34faab3449fbd3cf1a8c4285c74
 @djwirzz/components 0.4.1
 == the name screen
 <div id="root">
@@ -83,6 +83,7 @@ styles.css 94a25984354f934ddeef6b03946d01da68300c36dc753a235d43d2fb4226292a
       <span class="spoken" role="status" aria-live="polite">
 </span>
 </#shadow>Leave</pb-confirm-button>
+<button class="wide">Replay</button>
 </div>
 <pb-switch>
 <#shadow>
@@ -3296,6 +3297,7 @@ styles.css 94a25984354f934ddeef6b03946d01da68300c36dc753a235d43d2fb4226292a
       <span class="spoken" role="status" aria-live="polite">
 </span>
 </#shadow>Leave</pb-confirm-button>
+<button class="wide">Replay</button>
 </div>
 <pb-switch>
 <#shadow>
@@ -3333,4 +3335,395 @@ styles.css 94a25984354f934ddeef6b03946d01da68300c36dc753a235d43d2fb4226292a
 <p class="ref">Table ref … · last roll #5</p>
 </div>
 <button slot="footer" class="close">Back to the table</button>
+</pb-sheet>
+== the replay, roll 1
+<pb-sheet open="" placement="auto">
+<#shadow>
+<dialog aria-labelledby="title" aria-modal="true" open="">
+      <div class="grab" aria-hidden="true">
+</div>
+      <header>
+        <div class="title" id="title" role="heading" tabindex="-1" aria-level="2">
+          Replay
+        </div>
+        <button class="close" type="button" aria-label="Close">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+</path>
+          </svg>
+        </button>
+      </header>
+      <div class="body">
+        <slot>
+</slot>
+      </div>
+      <footer class="">
+        <slot name="footer">
+</slot>
+      </footer>
+    </dialog>
+</#shadow>
+<div class="replay">
+<h2 data-testid="replay-title">Roll 1 of 6</h2>
+<svg class="replay-dice" viewBox="126 258 108 52">
+<g aria-hidden="true">
+<g transform="translate(152 284)">
+<g class="die">
+<rect x="-21" y="-21" width="42" height="42" rx="7">
+</rect>
+<circle cx="-11.34" cy="-11.34" r="3.78">
+</circle>
+<circle cx="0" cy="0" r="3.78">
+</circle>
+<circle cx="11.34" cy="11.34" r="3.78">
+</circle>
+</g>
+</g>
+<g transform="translate(208 284)">
+<g class="die">
+<rect x="-21" y="-21" width="42" height="42" rx="7">
+</rect>
+<circle cx="-11.34" cy="-11.34" r="3.78">
+</circle>
+<circle cx="0" cy="0" r="3.78">
+</circle>
+<circle cx="11.34" cy="11.34" r="3.78">
+</circle>
+</g>
+</g>
+</g>
+</svg>
+<p class="replay-line" data-testid="replay-line">3 + 3 = 6 · Point 6</p>
+<p class="replay-news">The point is 6</p>
+<ul>
+<li data-testid="replay-p1">
+<span class="swatch" style="background: rgb(255, 255, 255);">A</span>
+<span class="name">Ana (you)</span>
+<span class="net">
+</span>
+<span class="bankroll">990</span>
+<ul class="bets">
+<li>Pass: 10</li>
+</ul>
+</li>
+<li data-testid="replay-p2">
+<span class="swatch" style="background: rgb(255, 154, 61);">B</span>
+<span class="name">Bo</span>
+<span class="net">
+</span>
+<span class="bankroll">995</span>
+<ul class="bets">
+<li>Pass: 5</li>
+</ul>
+</li>
+</ul>
+</div>
+<div slot="footer" class="replay-foot">
+<div class="replay-nav" role="group" aria-label="Rolls">
+<button aria-label="First" disabled="">⇤</button>
+<button aria-label="Back" disabled="">←</button>
+<button aria-label="Next">→</button>
+<button aria-label="Last">⇥</button>
+</div>
+<button class="close">Back to the table</button>
+</div>
+</pb-sheet>
+== the replay, roll 2
+<pb-sheet open="" placement="auto">
+<#shadow>
+<dialog aria-labelledby="title" aria-modal="true" open="">
+      <div class="grab" aria-hidden="true">
+</div>
+      <header>
+        <div class="title" id="title" role="heading" tabindex="-1" aria-level="2">
+          Replay
+        </div>
+        <button class="close" type="button" aria-label="Close">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+</path>
+          </svg>
+        </button>
+      </header>
+      <div class="body">
+        <slot>
+</slot>
+      </div>
+      <footer class="">
+        <slot name="footer">
+</slot>
+      </footer>
+    </dialog>
+</#shadow>
+<div class="replay">
+<h2 data-testid="replay-title">Roll 2 of 6</h2>
+<svg class="replay-dice" viewBox="126 258 108 52">
+<g aria-hidden="true">
+<g transform="translate(152 284)">
+<g class="die">
+<rect x="-21" y="-21" width="42" height="42" rx="7">
+</rect>
+<circle cx="-11.34" cy="-11.34" r="3.78">
+</circle>
+<circle cx="11.34" cy="-11.34" r="3.78">
+</circle>
+<circle cx="0" cy="0" r="3.78">
+</circle>
+<circle cx="-11.34" cy="11.34" r="3.78">
+</circle>
+<circle cx="11.34" cy="11.34" r="3.78">
+</circle>
+</g>
+</g>
+<g transform="translate(208 284)">
+<g class="die">
+<rect x="-21" y="-21" width="42" height="42" rx="7">
+</rect>
+<circle cx="-11.34" cy="-11.34" r="3.78">
+</circle>
+<circle cx="11.34" cy="-11.34" r="3.78">
+</circle>
+<circle cx="-11.34" cy="11.34" r="3.78">
+</circle>
+<circle cx="11.34" cy="11.34" r="3.78">
+</circle>
+</g>
+</g>
+</g>
+</svg>
+<p class="replay-line" data-testid="replay-line">5 + 4 = 9 · Point 6</p>
+<p class="replay-news"> </p>
+<ul>
+<li data-testid="replay-p1">
+<span class="swatch" style="background: rgb(255, 255, 255);">A</span>
+<span class="name">Ana (you)</span>
+<span class="net">
+</span>
+<span class="bankroll">943</span>
+<ul class="bets">
+<li>Pass: 10</li>
+<li>Pass odds: 25</li>
+<li>Come: 10, moved to 9</li>
+<li>Place 8: 12</li>
+</ul>
+</li>
+<li data-testid="replay-p2">
+<span class="swatch" style="background: rgb(255, 154, 61);">B</span>
+<span class="name">Bo</span>
+<span class="net">
+</span>
+<span class="bankroll">990</span>
+<ul class="bets">
+<li>Pass: 5</li>
+<li>Place 5: 5</li>
+</ul>
+</li>
+</ul>
+</div>
+<div slot="footer" class="replay-foot">
+<div class="replay-nav" role="group" aria-label="Rolls">
+<button aria-label="First">⇤</button>
+<button aria-label="Back">←</button>
+<button aria-label="Next">→</button>
+<button aria-label="Last">⇥</button>
+</div>
+<button class="close">Back to the table</button>
+</div>
+</pb-sheet>
+== the replay, roll 3
+<pb-sheet open="" placement="auto">
+<#shadow>
+<dialog aria-labelledby="title" aria-modal="true" open="">
+      <div class="grab" aria-hidden="true">
+</div>
+      <header>
+        <div class="title" id="title" role="heading" tabindex="-1" aria-level="2">
+          Replay
+        </div>
+        <button class="close" type="button" aria-label="Close">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+</path>
+          </svg>
+        </button>
+      </header>
+      <div class="body">
+        <slot>
+</slot>
+      </div>
+      <footer class="">
+        <slot name="footer">
+</slot>
+      </footer>
+    </dialog>
+</#shadow>
+<div class="replay">
+<h2 data-testid="replay-title">Roll 3 of 6</h2>
+<svg class="replay-dice" viewBox="126 258 108 52">
+<g aria-hidden="true">
+<g transform="translate(152 284)">
+<g class="die">
+<rect x="-21" y="-21" width="42" height="42" rx="7">
+</rect>
+<circle cx="-11.34" cy="-11.34" r="3.78">
+</circle>
+<circle cx="11.34" cy="-11.34" r="3.78">
+</circle>
+<circle cx="-11.34" cy="11.34" r="3.78">
+</circle>
+<circle cx="11.34" cy="11.34" r="3.78">
+</circle>
+</g>
+</g>
+<g transform="translate(208 284)">
+<g class="die">
+<rect x="-21" y="-21" width="42" height="42" rx="7">
+</rect>
+<circle cx="-11.34" cy="-11.34" r="3.78">
+</circle>
+<circle cx="11.34" cy="-11.34" r="3.78">
+</circle>
+<circle cx="-11.34" cy="11.34" r="3.78">
+</circle>
+<circle cx="11.34" cy="11.34" r="3.78">
+</circle>
+</g>
+</g>
+</g>
+</svg>
+<p class="replay-line" data-testid="replay-line">4 + 4 = 8 · Point 6</p>
+<p class="replay-news"> </p>
+<ul>
+<li data-testid="replay-p1">
+<span class="swatch" style="background: rgb(255, 255, 255);">A</span>
+<span class="name">Ana (you)</span>
+<span class="net">+14</span>
+<span class="bankroll">931</span>
+<ul class="bets">
+<li>Pass: 10</li>
+<li>Pass odds: 25</li>
+<li>Come 9: 10</li>
+<li>Come 9 odds: 26</li>
+<li>Place 8: 12, won 14</li>
+</ul>
+</li>
+<li data-testid="replay-p2">
+<span class="swatch" style="background: rgb(255, 154, 61);">B</span>
+<span class="name">Bo</span>
+<span class="net">
+</span>
+<span class="bankroll">990</span>
+<ul class="bets">
+<li>Pass: 5</li>
+<li>Place 5: 5</li>
+</ul>
+</li>
+</ul>
+</div>
+<div slot="footer" class="replay-foot">
+<div class="replay-nav" role="group" aria-label="Rolls">
+<button aria-label="First">⇤</button>
+<button aria-label="Back">←</button>
+<button aria-label="Next">→</button>
+<button aria-label="Last">⇥</button>
+</div>
+<button class="close">Back to the table</button>
+</div>
+</pb-sheet>
+== the replay, roll 4
+<pb-sheet open="" placement="auto">
+<#shadow>
+<dialog aria-labelledby="title" aria-modal="true" open="">
+      <div class="grab" aria-hidden="true">
+</div>
+      <header>
+        <div class="title" id="title" role="heading" tabindex="-1" aria-level="2">
+          Replay
+        </div>
+        <button class="close" type="button" aria-label="Close">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M3 3l10 10M13 3 3 13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+</path>
+          </svg>
+        </button>
+      </header>
+      <div class="body">
+        <slot>
+</slot>
+      </div>
+      <footer class="">
+        <slot name="footer">
+</slot>
+      </footer>
+    </dialog>
+</#shadow>
+<div class="replay">
+<h2 data-testid="replay-title">Roll 4 of 6</h2>
+<svg class="replay-dice" viewBox="126 258 108 52">
+<g aria-hidden="true">
+<g transform="translate(152 284)">
+<g class="die">
+<rect x="-21" y="-21" width="42" height="42" rx="7">
+</rect>
+<circle cx="-11.34" cy="-11.34" r="3.78">
+</circle>
+<circle cx="0" cy="0" r="3.78">
+</circle>
+<circle cx="11.34" cy="11.34" r="3.78">
+</circle>
+</g>
+</g>
+<g transform="translate(208 284)">
+<g class="die">
+<rect x="-21" y="-21" width="42" height="42" rx="7">
+</rect>
+<circle cx="-11.34" cy="-11.34" r="3.78">
+</circle>
+<circle cx="11.34" cy="-11.34" r="3.78">
+</circle>
+<circle cx="-11.34" cy="11.34" r="3.78">
+</circle>
+<circle cx="11.34" cy="11.34" r="3.78">
+</circle>
+</g>
+</g>
+</g>
+</svg>
+<p class="replay-line" data-testid="replay-line">3 + 4 = 7 · Come-out</p>
+<p class="replay-news">Seven out</p>
+<ul>
+<li data-testid="replay-p1">
+<span class="swatch" style="background: rgb(255, 255, 255);">A</span>
+<span class="name">Ana (you)</span>
+<span class="net">−83</span>
+<span class="bankroll">931</span>
+<ul class="bets">
+<li>Pass: 10, lost</li>
+<li>Pass odds: 25, lost</li>
+<li>Come 9: 10, lost</li>
+<li>Come 9 odds: 26, lost</li>
+<li>Place 8: 12, lost</li>
+</ul>
+</li>
+<li data-testid="replay-p2">
+<span class="swatch" style="background: rgb(255, 154, 61);">B</span>
+<span class="name">Bo</span>
+<span class="net">−10</span>
+<span class="bankroll">990</span>
+<ul class="bets">
+<li>Pass: 5, lost</li>
+<li>Place 5: 5, lost</li>
+</ul>
+</li>
+</ul>
+</div>
+<div slot="footer" class="replay-foot">
+<div class="replay-nav" role="group" aria-label="Rolls">
+<button aria-label="First">⇤</button>
+<button aria-label="Back">←</button>
+<button aria-label="Next">→</button>
+<button aria-label="Last">⇥</button>
+</div>
+<button class="close">Back to the table</button>
+</div>
 </pb-sheet>

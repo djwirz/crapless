@@ -12,10 +12,11 @@ interface Props {
   /** News for the table, shown here because the sheet covers the page's own copy. */
   announcement: { text: string; n: number } | null;
   send: (intent: Intent) => void;
+  replay: () => void;
   close: () => void;
 }
 
-export function Panel({ table, busy, announcement, send, close }: Props) {
+export function Panel({ table, busy, announcement, send, replay, close }: Props) {
   const [link, setLink] = useState<{ url: string; copied: boolean } | null>(null);
   const pedantic = table.players.find((p) => p.seat === table.you)?.pedantic ?? false;
 
@@ -112,6 +113,9 @@ export function Panel({ table, busy, announcement, send, close }: Props) {
           >
             Leave
           </pb-confirm-button>
+          <button className="wide" onClick={replay}>
+            Replay
+          </button>
         </div>
         {table.leave_blocked && <p>{table.leave_blocked}</p>}
         <pb-switch

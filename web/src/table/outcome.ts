@@ -39,10 +39,11 @@ export function outcome(before: State, after: State): Outcome {
     (sum, s) => sum + s.paid - (s.outcome === "lose" ? s.amount : 0),
     0,
   );
-  return { banner: banner(before.point, after.point, total), net, marks: marks(last.settlements, total) };
+  return { banner: news(before.point, after.point, total), net, marks: marks(last.settlements, total) };
 }
 
-function banner(before: number | null, after: number | null, total: number): string {
+/** What the roll meant for the table, said over the felt and in a replay. */
+export function news(before: number | null, after: number | null, total: number): string {
   if (before === null) {
     return after === null ? "Seven! Pass wins" : `The point is ${after}`;
   }

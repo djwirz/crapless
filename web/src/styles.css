@@ -455,6 +455,8 @@ text {
   gap: 8px;
 }
 .panel button,
+.replay button,
+.replay-nav button,
 .close,
 .join button,
 .join input,
@@ -469,6 +471,7 @@ text {
   font-size: 1rem;
 }
 .panel button:disabled,
+.replay-nav button:disabled,
 .join button:disabled {
   opacity: 0.35;
 }
@@ -570,4 +573,82 @@ text {
   background: var(--gold);
   color: var(--wood);
   font: bold 1rem Georgia, serif;
+}
+
+.actions .wide {
+  grid-column: 1 / -1;
+}
+
+/* The replay, in a pb-sheet. Its buttons sit in the footer, so they stay put while it scrolls. */
+.replay {
+  text-align: center;
+}
+.replay h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+.replay p {
+  margin: 4px 0;
+}
+.replay .notice {
+  padding: 8px 12px;
+  border: 2px solid var(--gold);
+  border-radius: 8px;
+}
+.replay-dice {
+  height: 52px;
+}
+.replay-dice.none {
+  visibility: hidden;
+}
+.replay-news {
+  font-weight: bold;
+}
+.replay ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+.replay > ul > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid rgb(243 234 210 / 25%);
+}
+.replay .swatch {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #888;
+  color: #111;
+  font: bold 12px system-ui, sans-serif;
+}
+.replay .name {
+  flex: 1;
+}
+.replay .net,
+.replay .bankroll {
+  min-width: 3.5em;
+  text-align: right;
+}
+.replay .bets {
+  width: 100%;
+  padding-left: 34px;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+.replay-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.replay-nav {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
 }

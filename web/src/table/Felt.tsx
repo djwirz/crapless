@@ -3,7 +3,8 @@ import { type PointerEvent, useRef, useState } from "react";
 import type { Intent } from "../connection";
 import { HowToPlay } from "../HowToPlay";
 import { settlementText, spotName } from "../labels";
-import type { SpotView, State } from "../protocol.gen";
+import type { History, Refused, SpotView, State } from "../protocol.gen";
+import { Replay } from "../replay/Replay";
 import { Dice } from "./Dice";
 import { Dots } from "./Dots";
 import * as at from "./layout";
@@ -20,14 +21,17 @@ interface Props {
   refusal: string | null;
   announcement: { text: string; n: number } | null;
   send: (intent: Intent) => void;
+  history: () => Promise<History | Refused | null>;
 }
 
-export function Felt({ table: newest, live, busy: waiting, refusal, announcement, send }: Props) {
+export function Felt(props: Props) {
+  const { table: newest, live, busy: waiting, refusal, announcement, send, history } = props;
   const { shown: table, throwing, result } = useThrow(newest, live);
   const busy = waiting || throwing;
   const held = usePause(table);
   const [open, setOpen] = useState(false);
   const [rules, setRules] = useState(false);
+  const [replaying, setReplaying] = useState(false);
   const { me, shooter } = players(table);
   const mine = shooter?.seat === me?.seat;
   const [chip, setChip] = useState<number>(5);
@@ -259,8 +263,8 @@ export function Felt({ table: newest, live, busy: waiting, refusal, announcement
       </Button>
     </svg>
       {/* Keyed, so that each new one starts its few seconds afresh. While the players panel is
-          open it shows the news itself, because the panel covers this. */}
-      {announcement && !open && (
+          open, or a replay, the sheet shows the news itself, because it covers this. */}
+      {announcement && !open && !replaying && (
         <p key={announcement.n} role="status" className="banner passing announce">
           {announcement.text}
         </p>
@@ -271,7 +275,19 @@ export function Felt({ table: newest, live, busy: waiting, refusal, announcement
           busy={busy}
           announcement={announcement}
           send={send}
+          replay={() => {
+            setOpen(false);
+            setReplaying(true);
+          }}
           close={() => setOpen(false)}
+        />
+      )}
+      {replaying && (
+        <Replay
+          table={table}
+          announcement={announcement}
+          history={history}
+          close={() => setReplaying(false)}
         />
       )}
       {rules && <HowToPlay close={() => setRules(false)} />}

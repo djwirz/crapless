@@ -65,7 +65,7 @@ class Connection:
         self.outbox: asyncio.Queue[str | Close] = asyncio.Queue(QUEUE)
         self.closing = False
 
-    def send(self, message: messages.State | messages.Refused) -> None:
+    def send(self, message: messages.State | messages.Refused | messages.History) -> None:
         self._put(message.model_dump_json())
 
     def close(self, code: int, reason: str) -> None:
@@ -200,6 +200,10 @@ def create_app(
             if player.connection is not connection:
                 raise Close(TAKEN_OVER, "opened somewhere else")
             table.last_seen = registry.clock()
+            if isinstance(message, messages.AskHistory):
+                # Only reads: the asker is answered and nobody else hears of it.
+                connection.send(table.replay(player, message.id))
+                continue
             refused = await table.handle(player, message, dice)
             if refused:
                 connection.send(refused)

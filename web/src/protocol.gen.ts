@@ -15,13 +15,18 @@ export type BetKind = "pass" | "pass_odds" | "come" | "come_odds" | "place";
  * via the `definition` "Outcome".
  */
 export type Outcome = "win" | "lose" | "returned" | "moved";
+/**
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "JsonValue".
+ */
+export type JsonValue = unknown;
 
 /**
  * Only for generating the schema: one of each direction.
  */
 export interface Protocol {
-  client: Hello | PlaceBet | Working | RollDice | Pedantic | Refill | PassDice | Leave;
-  server: State | Refused;
+  client: Hello | PlaceBet | Working | RollDice | Pedantic | Refill | PassDice | Leave | AskHistory;
+  server: State | Refused | History;
 }
 /**
  * The first message on a connection.
@@ -109,6 +114,16 @@ export interface PassDice {
  */
 export interface Leave {
   type: "leave";
+  id: string;
+}
+/**
+ * Ask for what has happened at the table, to replay it. Changes nothing.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "AskHistory".
+ */
+export interface AskHistory {
+  type: "history";
   id: string;
 }
 /**
@@ -205,4 +220,23 @@ export interface Refused {
   id: string | null;
   code: string;
   reason: string;
+}
+/**
+ * Everything the rules core needs to replay the table. The shapes are the core's
+ * (rules-core docs/events.md). Seat ids and amounts, but no names, tokens or codes.
+ *
+ * This interface was referenced by `Protocol`'s JSON-Schema
+ * via the `definition` "History".
+ */
+export interface History {
+  type: "history";
+  id: string;
+  rules_version: number;
+  settings: {
+    [k: string]: JsonValue;
+  };
+  actions: {
+    [k: string]: JsonValue;
+  }[];
+  state: string;
 }

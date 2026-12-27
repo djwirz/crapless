@@ -1,6 +1,7 @@
 """Tables over real WebSockets, with fixed dice and a clock the test controls (spec §8)."""
 
 import asyncio
+import importlib
 import json
 import runpy
 import time
@@ -19,6 +20,7 @@ from starlette.websockets import WebSocketDisconnect
 from crapless import engine
 from crapless.server import app as server
 from crapless.server import messages
+from crapless.server import tables as server_tables
 from crapless.server.tables import (
     BET_PAUSE,
     REMEMBERED_IDS,
@@ -67,7 +69,7 @@ class Player:
         token: str | None = None,
     ) -> None:
         self.socket = socket
-        self.send(type="hello", v=3, name=name, table=table, token=token)
+        self.send(type="hello", v=4, name=name, table=table, token=token)
         self.state = self.receive()
 
     def send(self, **message: Any) -> None:
@@ -87,7 +89,7 @@ class Player:
 
     def ask(self, **message: Any) -> dict[str, Any]:
         message.setdefault("id", f"m{next(self.ids)}")
-        if message["type"] not in ("refill", "leave", "pedantic"):
+        if message["type"] not in ("refill", "leave", "pedantic", "history"):
             message.setdefault("roll", self.state["roll"])
         self.send(**message)
         while True:
@@ -266,7 +268,7 @@ def test_a_ninth_player_is_told_the_table_is_full(client: TestClient) -> None:
         code = players[0].state["table"]
         with client.websocket_connect("/ws") as socket:
             socket.send_text(
-                json.dumps({"type": "hello", "v": 3, "name": "x", "table": code, "token": None})
+                json.dumps({"type": "hello", "v": 4, "name": "x", "table": code, "token": None})
             )
             assert closed_with(socket) == server.TABLE_FULL
 
@@ -457,7 +459,7 @@ def test_binary_frames_are_refused(client: TestClient) -> None:
 
 def hello(**change: Any) -> str:
     return json.dumps(
-        {"type": "hello", "v": 3, "name": "Ana", "table": None, "token": None} | change
+        {"type": "hello", "v": 4, "name": "Ana", "table": None, "token": None} | change
     )
 
 
@@ -465,9 +467,9 @@ def hello(**change: Any) -> str:
     ("first", "code"),
     [
         ('{"type":"refill","id":"a"}', server.POLICY),
-        ('{"type":"hello","v":1,"token":null}', server.WRONG_VERSION),  # last version's page
-        (hello(v=2), server.WRONG_VERSION),
-        (hello(v=4), server.WRONG_VERSION),
+        ('{"type":"hello","v":1,"token":null}', server.WRONG_VERSION),
+        (hello(v=3), server.WRONG_VERSION),  # last version's page
+        (hello(v=5), server.WRONG_VERSION),
         (hello(name="   "), server.WRONG_VERSION),
         (hello(name="x" * 13), server.WRONG_VERSION),
         (hello(table="short"), server.WRONG_VERSION),
@@ -774,3 +776,74 @@ def test_the_pedantic_log_line_has_no_name(
     [line] = [line for line in lines if line["event"] == "pedantic"]
     assert (line["seat"], line["on"]) == ("p1", True)
     assert "Zebedee" not in caplog.text
+
+
+def replayed(history: dict[str, Any]) -> str:
+    """The state the core reaches from a history, as the page will (rules-core slice 8, §4)."""
+    core = importlib.import_module("crapless_core")
+    state: str = core.new_game_json(json.dumps(history["settings"]))
+    for action in history["actions"]:
+        answer = json.loads(core.apply_json(state, json.dumps(action)))
+        assert answer["ok"], answer
+        state = engine.canonical_json(answer["state"])
+    return state
+
+
+def test_a_played_table_replays_from_its_history_and_tells_no_secrets(
+    client: TestClient, dice: Dice, clock: Clock
+) -> None:
+    dice.next = [(3, 3), (4, 4), (3, 4)]
+    with seated(client, "Anastasia", "Bartholomew") as [ana, bo]:
+        ana.ask(type="bet", spot=PASS, amount=10, id="request-one")
+        ana.ask(type="pedantic", on=True)
+        ana.bet(PASS, 10)  # changes nothing, so it is not part of the history
+        bo.see(lambda s: s["others"] != [])
+        bo.bet(spot("place", 8), 12)
+        ana.see(lambda s: len(s["others"]) == 1)
+        bo.ask(type="roll")  # refused
+        for number in range(3):
+            clock.now += BET_PAUSE
+            assert ana.ask(type="roll", roll=number)["type"] == "state"
+        history = ana.ask(type="history", id="h")
+
+        assert history["type"] == "history"
+        assert history["rules_version"] == engine.RULES_VERSION
+        assert [a["type"] for a in history["actions"]] == [
+            "join",
+            "join",
+            "set_bet",
+            "set_pedantic",
+            "set_bet",
+            "roll",
+            "roll",
+            "roll",
+        ]
+        assert history["actions"][4]["amount"] == 12  # another player's amount
+        assert replayed(history) == history["state"]
+        assert json.loads(history["state"])["roll_number"] == 3
+
+        text = json.dumps(history)
+        secrets_kept = [ana.state["table"], ana.state["token"], bo.state["token"], "request-one"]
+        for secret in [*secrets_kept, "Anastasia", "Bartholomew"]:
+            assert secret not in text
+
+        # Asking again answers again, and nobody else was told.
+        assert ana.ask(type="history", id="h") == history
+        ana.bet(spot("place", 6), 12)
+        six = {"spot": spot("place", 6), "seats": [ana.state["you"]]}
+        while six not in bo.state["others"]:
+            assert bo.receive()["type"] == "state"
+
+
+def test_past_the_cap_there_is_no_history_rather_than_part_of_one(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(server_tables, "HISTORY_CAP", 2)
+    with seated(client, "Ana") as [ana]:
+        ana.bet(PASS, 10)
+        assert len(ana.ask(type="history")["actions"]) == 2
+        ana.bet(PASS, 15)
+        for _ in range(2):
+            refused = ana.ask(type="history")
+            assert (refused["type"], refused["code"]) == ("rejected", "no_replay")
+            ana.bet(PASS, 20)

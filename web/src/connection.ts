@@ -1,8 +1,8 @@
 /** The socket to the server: keeps the seat, reconnects, and holds the latest table. */
 import type * as protocol from "./protocol.gen";
-import type { Refused, State } from "./protocol.gen";
+import type { History, Refused, State } from "./protocol.gen";
 
-export const VERSION = 3;
+export const VERSION = 4;
 export const TABLE_KEY = "crapless.table";
 export const seatKey = (table: string) => `crapless.seat.${table}`;
 const WRONG_VERSION = 4000;
@@ -74,6 +74,8 @@ export class Connection {
   private retry: ReturnType<typeof setTimeout> | undefined;
   private attempts = 0;
   private waitingFor: string | null = null;
+  /** Histories asked for and not yet answered, by id. */
+  private asked = new Map<string, (answer: History | Refused | null) => void>();
   private heard = false;
   private table: string | null;
 
@@ -97,6 +99,7 @@ export class Connection {
   open(): void {
     clearTimeout(this.retry);
     this.drop();
+    this.giveUp();
     const socket = this.connect();
     this.socket = socket;
     this.waitingFor = null;
@@ -124,7 +127,36 @@ export class Connection {
     this.update({ pending: true, refusal: null, notice: null });
   }
 
-  private receive(message: State | Refused): void {
+  /**
+   * What has happened at the table, for a replay: the history, or why there is none, or null if
+   * it could not be asked or the connection went first. It changes nothing in the view.
+   */
+  history(): Promise<History | Refused | null> {
+    const socket = this.socket;
+    if (this.view.status !== "open" || !socket) return Promise.resolve(null);
+    const id = newId();
+    return new Promise((answer) => {
+      this.asked.set(id, answer);
+      socket.send(JSON.stringify({ type: "history", id }));
+    });
+  }
+
+  private giveUp(): void {
+    this.asked.forEach((answer) => answer(null));
+    this.asked.clear();
+  }
+
+  private receive(message: State | Refused | History): void {
+    if (message.type !== "state" && message.id !== null) {
+      const answer = this.asked.get(message.id);
+      if (answer) {
+        this.asked.delete(message.id);
+        answer(message);
+        return;
+      }
+    }
+    // One nobody is waiting for: it is not a table.
+    if (message.type === "history") return;
     const answered =
       message.type === "rejected"
         ? message.id === this.waitingFor
@@ -160,6 +192,7 @@ export class Connection {
   private closed(code: number): void {
     this.socket = null;
     this.waitingFor = null;
+    this.giveUp();
     if (code === LEFT && this.table) {
       this.storage.setItem(seatKey(this.table), "");
       this.storage.setItem(TABLE_KEY, "");

@@ -22,6 +22,7 @@ from hypothesis.stateful import RuleBasedStateMachine, initialize, invariant, ru
 
 from crapless import engine
 from crapless.server import messages
+from crapless.server import tables as server_tables
 from crapless.server.store import (
     Conflict,
     Entry,
@@ -72,7 +73,7 @@ def ask(table: Table, player: Player, dice: Dice, message: str, **fields: Any) -
     if message in ("bet", "roll", "pass", "working"):
         fields.setdefault("roll", table.state.roll_number)
     request = messages.client_message.validate_json(json.dumps({"type": message, **fields}))
-    assert not isinstance(request, messages.Hello)
+    assert not isinstance(request, messages.Hello | messages.AskHistory)
     return asyncio.run(table.handle(player, request, dice))
 
 
@@ -410,6 +411,43 @@ def test_a_seat_left_a_long_time_is_given_up_and_logged_as_the_server(world: Wor
     assert [e.cause["origin"] for e in left] == ["server"]
 
 
+# The history for a replay is kept in memory, and a restore fills it (ADR 0021)
+
+
+def history(table: Table, player: Player) -> messages.History:
+    answer = table.replay(player, "h")
+    assert isinstance(answer, messages.History)
+    return answer
+
+
+def test_a_restored_table_serves_the_same_history(world: World) -> None:
+    table, ana, _ = play_a_little(world)
+    table.disconnect(ana, ana.connection or object())
+    world.clock.now += 10_000  # Both are given up, by the server's own actions.
+    table.players["p2"].connection = None
+    table.players["p2"].away_since = 0
+    asyncio.run(table.tick())
+    _, cy, _ = sit(world.tables, "Cy", code=table.code)
+    before = history(table, cy)
+    assert [a["type"] for a in before.actions].count("leave") >= 1
+    world.restart()
+    again, cy2, _ = world.sit("Cy", cy.token)
+    assert again is not table
+    assert history(again, cy2) == before
+
+
+@pytest.mark.parametrize(("cap", "kept"), [(3, False), (100, True)])
+def test_the_cap_holds_across_a_restart(
+    world: World, monkeypatch: pytest.MonkeyPatch, cap: int, kept: bool
+) -> None:
+    table, ana, _ = play_a_little(world)
+    monkeypatch.setattr(server_tables, "HISTORY_CAP", cap)
+    world.restart()
+    again, _, _ = world.sit("Ana", ana.token)
+    assert (again.history is not None) is kept
+    assert canon(again) == canon(table)  # The cap is only about replay.
+
+
 # What the log holds and what it does not
 
 
@@ -474,7 +512,9 @@ def test_a_failed_write_changes_nothing_and_the_same_request_can_be_sent_again()
     spot = {"kind": "pass", "number": None}
     flaky.fail_from = flaky.appends + 1
     before, kept = canon(table), len(flaky.inner.read(table.id, 0))
+    actions = list(table.history or [])
     refused = ask(table, ana, dice, "bet", spot=spot, amount=10, id="same")
+    assert table.history == actions
     assert refused is not None and refused.code == "not_saved"
     assert (canon(table), len(flaky.inner.read(table.id, 0))) == (before, kept)
     assert tables.counts["store_errors"] == 1
@@ -708,6 +748,7 @@ class Restarting(RuleBasedStateMachine):
                 actions.append(engine.action_from_json(body))
         replayed = engine.replay(state.settings, actions)
         assert replayed.state == state
+        assert table.history == actions  # What a replay is given is what the log holds.
         assert [(e.type, e.data) for e in replayed.events] == [
             (e.type, e.data) for e in self.world.store.read(table.id, 0)
         ]

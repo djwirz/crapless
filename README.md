@@ -12,7 +12,7 @@ Two phones at one table, played by a script against the real server: Ana invites
 
 **Play it:** https://crapless.onrender.com. The first visit after a quiet spell can take about a minute while the server wakes, and the table can start over (see Status).
 
-**Status:** v1 is built: up to eight players share a table by link. The server keeps a log of each table's accepted actions and can rebuild a table from it. Tables are kept in Postgres (Neon) only when `DATABASE_URL` is set on the host, and otherwise live in memory and start over after a restart; this repo does not say which the live site uses. The rules are a Rust core, [rules-core](https://github.com/djwirz/rules-core), installed from a pinned wheel; see ADRs 0011 to 0020. [Case study](docs/case-study.md) · [runbook](docs/runbook.md) · [stats](https://crapless.onrender.com/stats). Design: [docs/spec.md](docs/spec.md), [docs/protocol.md](docs/protocol.md) and [docs/adr/](docs/adr/).
+**Status:** v1 is built: up to eight players share a table by link. The server keeps a log of each table's accepted actions and can rebuild a table from it. Tables are kept in Postgres (Neon) only when `DATABASE_URL` is set on the host, and otherwise live in memory and start over after a restart; this repo does not say which the live site uses. The rules are a Rust core, [rules-core](https://github.com/djwirz/rules-core), installed from a pinned wheel; see ADRs 0011 to 0021. [Case study](docs/case-study.md) · [runbook](docs/runbook.md) · [stats](https://crapless.onrender.com/stats). Design: [docs/spec.md](docs/spec.md), [docs/protocol.md](docs/protocol.md) and [docs/adr/](docs/adr/).
 
 ## Development
 Needs [uv](https://docs.astral.sh/uv/) and Node 22.

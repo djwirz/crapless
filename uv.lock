@@ -3,10 +3,10 @@ revision = 5
 requires-python = ">=3.14"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_machine == 'x86_64' and sys_platform == 'linux'",
-    "python_full_version < '3.15' and platform_machine == 'x86_64' and sys_platform == 'linux'",
     "python_full_version >= '3.15' and platform_machine == 'x86_64' and sys_platform == 'darwin'",
-    "python_full_version < '3.15' and platform_machine == 'x86_64' and sys_platform == 'darwin'",
     "python_full_version >= '3.15' and platform_machine == 'arm64' and sys_platform == 'darwin'",
+    "python_full_version < '3.15' and platform_machine == 'x86_64' and sys_platform == 'linux'",
+    "python_full_version < '3.15' and platform_machine == 'x86_64' and sys_platform == 'darwin'",
     "python_full_version < '3.15' and platform_machine == 'arm64' and sys_platform == 'darwin'",
 ]
 supported-markers = [
@@ -82,9 +82,9 @@ name = "crapless"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
-    { name = "crapless-core", version = "0.1.0", source = { url = "https://github.com/djwirz/rules-core/releases/download/v0.1.0/crapless_core-0.1.0-cp314-abi3-macosx_10_12_x86_64.whl" }, marker = "platform_machine == 'x86_64' and sys_platform != 'linux'" },
-    { name = "crapless-core", version = "0.1.0", source = { url = "https://github.com/djwirz/rules-core/releases/download/v0.1.0/crapless_core-0.1.0-cp314-abi3-macosx_11_0_arm64.whl" }, marker = "platform_machine != 'x86_64' and sys_platform != 'linux'" },
-    { name = "crapless-core", version = "0.1.0", source = { url = "https://github.com/djwirz/rules-core/releases/download/v0.1.0/crapless_core-0.1.0-cp314-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl" }, marker = "sys_platform == 'linux'" },
+    { name = "crapless-core", version = "0.2.0", source = { url = "https://github.com/djwirz/rules-core/releases/download/v0.2.0/crapless_core-0.2.0-cp314-abi3-macosx_10_12_x86_64.whl" }, marker = "platform_machine == 'x86_64' and sys_platform != 'linux'" },
+    { name = "crapless-core", version = "0.2.0", source = { url = "https://github.com/djwirz/rules-core/releases/download/v0.2.0/crapless_core-0.2.0-cp314-abi3-macosx_11_0_arm64.whl" }, marker = "platform_machine != 'x86_64' and sys_platform != 'linux'" },
+    { name = "crapless-core", version = "0.2.0", source = { url = "https://github.com/djwirz/rules-core/releases/download/v0.2.0/crapless_core-0.2.0-cp314-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl" }, marker = "sys_platform == 'linux'" },
     { name = "fastapi" },
     { name = "psycopg", extra = ["binary"] },
     { name = "pydantic" },
@@ -103,9 +103,9 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "crapless-core", marker = "(platform_machine != 'arm64' and platform_machine != 'x86_64') or (platform_machine == 'arm64' and sys_platform == 'linux') or (sys_platform != 'darwin' and sys_platform != 'linux')" },
-    { name = "crapless-core", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'", url = "https://github.com/djwirz/rules-core/releases/download/v0.1.0/crapless_core-0.1.0-cp314-abi3-macosx_11_0_arm64.whl" },
-    { name = "crapless-core", marker = "platform_machine == 'x86_64' and sys_platform == 'darwin'", url = "https://github.com/djwirz/rules-core/releases/download/v0.1.0/crapless_core-0.1.0-cp314-abi3-macosx_10_12_x86_64.whl" },
-    { name = "crapless-core", marker = "platform_machine == 'x86_64' and sys_platform == 'linux'", url = "https://github.com/djwirz/rules-core/releases/download/v0.1.0/crapless_core-0.1.0-cp314-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl" },
+    { name = "crapless-core", marker = "platform_machine == 'arm64' and sys_platform == 'darwin'", url = "https://github.com/djwirz/rules-core/releases/download/v0.2.0/crapless_core-0.2.0-cp314-abi3-macosx_11_0_arm64.whl" },
+    { name = "crapless-core", marker = "platform_machine == 'x86_64' and sys_platform == 'darwin'", url = "https://github.com/djwirz/rules-core/releases/download/v0.2.0/crapless_core-0.2.0-cp314-abi3-macosx_10_12_x86_64.whl" },
+    { name = "crapless-core", marker = "platform_machine == 'x86_64' and sys_platform == 'linux'", url = "https://github.com/djwirz/rules-core/releases/download/v0.2.0/crapless_core-0.2.0-cp314-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl" },
     { name = "fastapi", specifier = ">=0.165.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.2" },
     { name = "pydantic", specifier = ">=2.14.4" },
@@ -123,38 +123,38 @@ dev = [
 
 [[package]]
 name = "crapless-core"
-version = "0.1.0"
-source = { url = "https://github.com/djwirz/rules-core/releases/download/v0.1.0/crapless_core-0.1.0-cp314-abi3-macosx_10_12_x86_64.whl" }
+version = "0.2.0"
+source = { url = "https://github.com/djwirz/rules-core/releases/download/v0.2.0/crapless_core-0.2.0-cp314-abi3-macosx_10_12_x86_64.whl" }
 resolution-markers = [
     "python_full_version >= '3.15' and platform_machine == 'x86_64' and sys_platform == 'darwin'",
     "python_full_version < '3.15' and platform_machine == 'x86_64' and sys_platform == 'darwin'",
 ]
 wheels = [
-    { url = "https://github.com/djwirz/rules-core/releases/download/v0.1.0/crapless_core-0.1.0-cp314-abi3-macosx_10_12_x86_64.whl", hash = "sha256:9b3a3c827f661e3bc167eb911d1adc31f7dcd68b0942bf7a75d059328b193d4e" },
+    { url = "https://github.com/djwirz/rules-core/releases/download/v0.2.0/crapless_core-0.2.0-cp314-abi3-macosx_10_12_x86_64.whl", hash = "sha256:2dd4167766d72360558849cce88f2fc5181f90ad3859576855b4ec19e0e2ad2e" },
 ]
 
 [[package]]
 name = "crapless-core"
-version = "0.1.0"
-source = { url = "https://github.com/djwirz/rules-core/releases/download/v0.1.0/crapless_core-0.1.0-cp314-abi3-macosx_11_0_arm64.whl" }
+version = "0.2.0"
+source = { url = "https://github.com/djwirz/rules-core/releases/download/v0.2.0/crapless_core-0.2.0-cp314-abi3-macosx_11_0_arm64.whl" }
 resolution-markers = [
     "python_full_version >= '3.15' and platform_machine == 'arm64' and sys_platform == 'darwin'",
     "python_full_version < '3.15' and platform_machine == 'arm64' and sys_platform == 'darwin'",
 ]
 wheels = [
-    { url = "https://github.com/djwirz/rules-core/releases/download/v0.1.0/crapless_core-0.1.0-cp314-abi3-macosx_11_0_arm64.whl", hash = "sha256:e585b7298393d31acd4019f10b8f43271c9a80e322c285915c99d20ea6e9db7b" },
+    { url = "https://github.com/djwirz/rules-core/releases/download/v0.2.0/crapless_core-0.2.0-cp314-abi3-macosx_11_0_arm64.whl", hash = "sha256:bcdafbafa89f912b899f2216456a11e66efda01660db9b3440eed111e269e96f" },
 ]
 
 [[package]]
 name = "crapless-core"
-version = "0.1.0"
-source = { url = "https://github.com/djwirz/rules-core/releases/download/v0.1.0/crapless_core-0.1.0-cp314-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl" }
+version = "0.2.0"
+source = { url = "https://github.com/djwirz/rules-core/releases/download/v0.2.0/crapless_core-0.2.0-cp314-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl" }
 resolution-markers = [
     "python_full_version >= '3.15' and platform_machine == 'x86_64' and sys_platform == 'linux'",
     "python_full_version < '3.15' and platform_machine == 'x86_64' and sys_platform == 'linux'",
 ]
 wheels = [
-    { url = "https://github.com/djwirz/rules-core/releases/download/v0.1.0/crapless_core-0.1.0-cp314-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:6b271ce8e23f0baa5c20ecd21003f39428a2ba87ef2d49743489427c105a77e3" },
+    { url = "https://github.com/djwirz/rules-core/releases/download/v0.2.0/crapless_core-0.2.0-cp314-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:f0dc605035235d112822a31d569a4aa774944432677e91a3fbd6dd2db7fdd019" },
 ]
 
 [[package]]

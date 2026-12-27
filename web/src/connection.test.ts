@@ -21,7 +21,7 @@ class FakeSocket implements Socket {
 
 const state = (change: Partial<State> = {}): State => ({
   type: "state",
-  v: 3,
+  v: 4,
   token: "secret",
   table: "the-table",
   you: "p1",
@@ -76,7 +76,7 @@ afterEach(() => vi.useRealTimers());
 describe("Connection", () => {
   it("says hello, keeps the seat and asks for it next time", () => {
     join();
-    const hello = { type: "hello", v: 3, name: "Ana" };
+    const hello = { type: "hello", v: 4, name: "Ana" };
     expect(latest().sent[0]).toEqual({ ...hello, table: null, token: null });
     expect(kept.get(seatKey("the-table"))).toBe("secret");
     expect(kept.get(TABLE_KEY)).toBe("the-table");
@@ -122,6 +122,60 @@ describe("Connection", () => {
     connection.send({ type: "refill" });
     latest().says({ type: "rejected", id: lastSent().id, code: "x", reason: "No." });
     expect(connection.snapshot()).toMatchObject({ refusal: "No.", pending: false });
+  });
+
+  const history = (id: unknown) => ({
+    type: "history",
+    id,
+    rules_version: 1,
+    settings: {},
+    actions: [],
+    state: "{}",
+  });
+
+  it("hands a history to whoever asked, and leaves the table as it was", async () => {
+    join();
+    connection.send({ type: "refill" });
+    const sent = lastSent().id as string;
+    const before = connection.snapshot();
+    const answer = connection.history();
+    const id = lastSent().id;
+    expect(lastSent()).toEqual({ type: "history", id });
+    expect(id).not.toBe(sent);
+    latest().says(history(id));
+    await expect(answer).resolves.toEqual(history(id));
+    expect(connection.snapshot()).toBe(before);
+  });
+
+  it("hands back a refused history without showing it", async () => {
+    join();
+    const answer = connection.history();
+    const refused = { type: "rejected", id: lastSent().id, code: "no_replay", reason: "No." };
+    latest().says(refused);
+    await expect(answer).resolves.toEqual(refused);
+    expect(connection.snapshot().refusal).toBeNull();
+  });
+
+  it("ignores a history nobody asked for", () => {
+    join();
+    const before = connection.snapshot();
+    latest().says(history("stray"));
+    expect(connection.snapshot()).toBe(before);
+  });
+
+  it.each([
+    ["closes", () => latest().onclose?.({ code: 1006 })],
+    ["is replaced on waking", () => connection.wake()],
+  ])("answers null for a history when the socket %s", async (_, lose) => {
+    join();
+    const answer = connection.history();
+    lose();
+    await expect(answer).resolves.toBeNull();
+  });
+
+  it("cannot ask for a history while disconnected", async () => {
+    await expect(connection.history()).resolves.toBeNull();
+    expect(latest().sent).toHaveLength(0);
   });
 
   it("sends nothing while disconnected", () => {

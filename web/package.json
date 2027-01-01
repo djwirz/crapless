@@ -12,21 +12,21 @@
     "demo:gif": "node scripts/demo-gif.ts"
   },
   "dependencies": {
-    "@djwirzz/components": "0.4.1",
-    "@djwirzz/tokens": "0.3.0",
+    "@djwirzz/components": "0.19.0",
+    "@djwirzz/tokens": "0.6.0",
     "crapless-core": "https://github.com/djwirz/rules-core/releases/download/v0.2.0/crapless-core-0.2.0.tgz",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
-    "@types/node": "^22.20.7",
-    "@types/react": "^19.3.3",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "json-schema-to-typescript": "^16.0.0",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
     "vitest": "^5.1.2"
   }
 }
